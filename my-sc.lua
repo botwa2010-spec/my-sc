@@ -586,7 +586,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI & SHIFT LOCK
+-- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI AKSI & SHIFT LOCK
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -610,30 +610,87 @@ local function clearFlyObjects(char)
     end
 end
 
-local function applySkipAnimations(char, humanoid)
+-- Hanya skip animasi aksi/transisi spesifik (awal main, hook, hit/serang, hancur palet, kena hit)
+-- sambil menjaga animasi jalan/lari normal tetap mulus tanpa kedut.
+local skipActionKeywords = {
+    "intro", "spawn", "start", "join", "entrance", "appear",
+    "hook", "unhook", "hang",
+    "hit", "attack", "slash", "swing", "strike", "punch", "hurt", "damage", "stagger", "stun", "flinch", "recoil",
+    "pallet", "break", "smash", "destroy", "kick", "drop"
+}
+
+local locomotionKeywords = {
+    "walk", "run", "sprint", "jog", "move", "idle", "strafe", "climb", "vault"
+}
+
+local function isLocomotionTrack(track)
+    local name = (track.Name or ""):lower()
+    local animName = (track.Animation and track.Animation.Name or ""):lower()
+    for _, kw in ipairs(locomotionKeywords) do
+        if name:find(kw) or animName:find(kw) then
+            return true
+        end
+    end
+    return false
+end
+
+local function isSkippableActionTrack(track)
+    if isLocomotionTrack(track) then
+        return false
+    end
+    local name = (track.Name or ""):lower()
+    local animName = (track.Animation and track.Animation.Name or ""):lower()
+    for _, kw in ipairs(skipActionKeywords) do
+        if name:find(kw) or animName:find(kw) then
+            return true
+        end
+    end
+    -- Banyak animasi aksi/hit/hook/pallet menggunakan prioritas Action / Action2 / Action3 / Action4
+    if track.Priority == Enum.AnimationPriority.Action
+        or track.Priority == Enum.AnimationPriority.Action2
+        or track.Priority == Enum.AnimationPriority.Action3
+        or track.Priority == Enum.AnimationPriority.Action4 then
+        return true
+    end
+    return false
+end
+
+local function skipTargetActionTracksInAnimator(animator)
+    if not animator then return end
+    for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+        if isSkippableActionTrack(track) then
+            pcall(function()
+                if track.Length > 0 then
+                    track.TimePosition = track.Length
+                end
+                track:AdjustSpeed(10)
+                track:Stop(0)
+            end)
+        end
+    end
+end
+
+local function applySkipActionAnimations(char, humanoid)
     if not skipAnimEnabled or not char then return end
     pcall(function()
         if humanoid then
-            if humanoid.PlatformStand then humanoid.PlatformStand = false end
-            if humanoid.Sit then humanoid.Sit = false end
             local animator = humanoid:FindFirstChildOfClass("Animator")
             if animator then
-                for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+                skipTargetActionTracksInAnimator(animator)
+            end
+            for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
+                if isSkippableActionTrack(track) then
+                    if track.Length > 0 then
+                        track.TimePosition = track.Length
+                    end
+                    track:AdjustSpeed(10)
                     track:Stop(0)
                 end
             end
-            for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
-                track:Stop(0)
-            end
         end
-        for _, animCtrl in ipairs(char:GetDescendants()) do
-            if animCtrl:IsA("AnimationController") then
-                local animator = animCtrl:FindFirstChildOfClass("Animator")
-                if animator then
-                    for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-                        track:Stop(0)
-                    end
-                end
+        for _, obj in ipairs(char:GetDescendants()) do
+            if obj:IsA("Animator") then
+                skipTargetActionTracksInAnimator(obj)
             end
         end
     end)
@@ -666,11 +723,11 @@ createToggle(mainPage, "Safe Cap (Rem Kecepatan)", function(state)
     safeCapEnabled = state
 end)
 
-createToggle(mainPage, "Skip Animasi (Langsung Gerak)", function(state)
+createToggle(mainPage, "Skip Animasi (Aksi & Transisi)", function(state)
     skipAnimEnabled = state
     if state then
         local char = LocalPlayer.Character
-        applySkipAnimations(char, char and char:FindFirstChildOfClass("Humanoid"))
+        applySkipActionAnimations(char, char and char:FindFirstChildOfClass("Humanoid"))
     end
 end)
 
@@ -728,12 +785,15 @@ RunService.RenderStepped:Connect(function()
     local humanoid = char and char:FindFirstChildOfClass("Humanoid")
 
     if skipAnimEnabled then
-        applySkipAnimations(char, humanoid)
+        applySkipActionAnimations(char, humanoid)
     end
 
+    -- Set WalkSpeed hanya jika selisihnya jelas agar lari normal tidak kedut-kedut
     if speedEnabled and humanoid then
         local targetWs = safeCapEnabled and math.min(moveSpeed, 30) or moveSpeed
-        humanoid.WalkSpeed = targetWs
+        if math.abs(humanoid.WalkSpeed - targetWs) > 0.25 then
+            humanoid.WalkSpeed = targetWs
+        end
     end
 
     if flyEnabled and rootPart and humanoid then
@@ -806,20 +866,26 @@ local function sanitizeInjuryAndFallState(char, root, hum)
     if char then
         for _, attrName in ipairs(statusFalseNames) do
             pcall(function()
-                if char:GetAttribute(attrName) ~= nil then
+                if char:GetAttribute(attrName) == true then
                     char:SetAttribute(attrName, false)
                 end
             end)
             local valObj = char:FindFirstChild(attrName, true)
-            if valObj and valObj:IsA("BoolValue") then
+            if valObj and valObj:IsA("BoolValue") and valObj.Value == true then
                 pcall(function() valObj.Value = false end)
             end
         end
         for _, fx in ipairs(char:GetDescendants()) do
             if fx:IsA("ParticleEmitter") or fx:IsA("Trail") or fx:IsA("Beam") or fx:IsA("Decal") then
                 local n = fx.Name:lower()
-                if n:find("blood") or n:find("bleed") or n:find("wound") or n:find("hurt") then
-                    pcall(function() fx.Enabled = false end)
+                if (n:find("blood") or n:find("bleed") or n:find("wound") or n:find("hurt")) and (fx:IsA("Decal") and fx.Transparency < 1 or not fx:IsA("Decal") and fx.Enabled) then
+                    pcall(function()
+                        if fx:IsA("Decal") then
+                            fx.Transparency = 1
+                        else
+                            fx.Enabled = false
+                        end
+                    end)
                 end
             end
         end
@@ -828,7 +894,7 @@ local function sanitizeInjuryAndFallState(char, root, hum)
     if LocalPlayer then
         for _, attrName in ipairs(statusFalseNames) do
             pcall(function()
-                if LocalPlayer:GetAttribute(attrName) ~= nil then
+                if LocalPlayer:GetAttribute(attrName) == true then
                     LocalPlayer:SetAttribute(attrName, false)
                 end
             end)
@@ -848,12 +914,8 @@ local function sanitizeInjuryAndFallState(char, root, hum)
             if st == Enum.HumanoidStateType.PlatformStand
                 or st == Enum.HumanoidStateType.Seated
                 or st == Enum.HumanoidStateType.FallingDown
-                or st == Enum.HumanoidStateType.Ragdoll
-                or st == Enum.HumanoidStateType.GettingUp then
+                or st == Enum.HumanoidStateType.Ragdoll then
                 hum:ChangeState(Enum.HumanoidStateType.Running)
-            end
-            if not speedEnabled and hum.WalkSpeed < 12 then
-                hum.WalkSpeed = savedWalkSpeed or 16
             end
         end)
     end
@@ -1218,7 +1280,6 @@ local function updateESPForPlayer(player, espType, enable, text, color)
     end
 end
 
--- Loop ESP & Generator berjalan setiap 0.25 detik agar tidak membebani RenderStepped
 task.spawn(function()
     while true do
         pcall(function()
@@ -1655,4 +1716,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.4 + FPS Boost + Skip Anim + God Mode loaded!")
+print("woila.hub v4.4 + Skip Animasi Aksi & Lari Halus loaded!")
