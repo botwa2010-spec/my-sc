@@ -12,7 +12,38 @@ local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
-local CUSTOM_LOGO_ID = "https://raw.githubusercontent.com/botwa2010-spec/my-sc/refs/heads/main/1794897535653.jpg"
+local CUSTOM_LOGO_URL = "https://raw.githubusercontent.com/botwa2010-spec/my-sc/refs/heads/main/1794897535653.jpg"
+local FALLBACK_LOGO_ID = "rbxassetid://1000753187"
+local CREDIT_TEXT = "Credit: botwa2010-spec (my-sc)"
+
+local function resolveCustomLogo()
+    if getcustomasset and (request or http_request or (syn and syn.request) or game.HttpGet) then
+        local ok, assetId = pcall(function()
+            local body = nil
+            local reqFn = request or http_request or (syn and syn.request)
+            if reqFn then
+                local resp = reqFn({ Url = CUSTOM_LOGO_URL, Method = "GET" })
+                body = resp and (resp.Body or resp.body)
+            elseif game.HttpGet then
+                body = game:HttpGet(CUSTOM_LOGO_URL)
+            end
+            if body and #body > 0 then
+                local fileName = "woila_custom_logo.jpg"
+                if writefile then
+                    writefile(fileName, body)
+                    return getcustomasset(fileName)
+                end
+            end
+            return nil
+        end)
+        if ok and assetId then
+            return assetId
+        end
+    end
+    return FALLBACK_LOGO_ID
+end
+
+local CUSTOM_LOGO_ID = resolveCustomLogo()
 
 -- ==========================================
 -- 1. SETUP UI UTAMA (TEMA FOTO 2 + BLUR IPHONE)
@@ -106,7 +137,7 @@ local TitleLabel = Instance.new("TextLabel")
 TitleLabel.Parent = TopBar
 TitleLabel.BackgroundTransparency = 1
 TitleLabel.Position = UDim2.new(0, 42, 0, 0)
-TitleLabel.Size = UDim2.new(0, 220, 1, 0)
+TitleLabel.Size = UDim2.new(0, 130, 1, 0)
 TitleLabel.Font = Enum.Font.GothamBlack
 TitleLabel.Text = "woila.hub"
 TitleLabel.TextColor3 = Color3.fromRGB(0, 255, 200)
@@ -119,6 +150,19 @@ TitleGradient.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 100, 255))
 })
 TitleGradient.Parent = TitleLabel
+
+local CreditTopLabel = Instance.new("TextLabel")
+CreditTopLabel.Name = "CreditLabel"
+CreditTopLabel.Parent = TopBar
+CreditTopLabel.BackgroundTransparency = 1
+CreditTopLabel.Position = UDim2.new(0, 175, 0, 0)
+CreditTopLabel.Size = UDim2.new(1, -218, 1, 0)
+CreditTopLabel.Font = Enum.Font.GothamSemibold
+CreditTopLabel.Text = CREDIT_TEXT
+CreditTopLabel.TextColor3 = Color3.fromRGB(190, 170, 255)
+CreditTopLabel.TextSize = 11
+CreditTopLabel.TextXAlignment = Enum.TextXAlignment.Right
+CreditTopLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
 local CloseBtn = Instance.new("TextButton")
 CloseBtn.Parent = TopBar
@@ -268,7 +312,7 @@ local function createPage(name, canvasHeight)
     return page
 end
 
-local infoPage = createPage("Info", 420)
+local infoPage = createPage("Info", 480)
 local mainPage = createPage("Main", 580)
 local survivorPage = createPage("Survivor", 480)
 local visualPage = createPage("Visual", 920)
@@ -587,6 +631,7 @@ local fpsCard = createInfoCard(infoPage, "FPS Game", "60 FPS")
 local playerCountCard = createInfoCard(infoPage, "Jumlah Pemain", "0 / 0")
 local serverCodeCard = createInfoCard(infoPage, "Code Server (JobId)", "Memuat...")
 local serverRegionCard = createInfoCard(infoPage, "Server Negara", "SG / ID (Asia)")
+local creditCard = createInfoCard(infoPage, "Script Credit", CREDIT_TEXT)
 
 local latestFps = 60
 local fpsAcc = 0
@@ -626,7 +671,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI AKSI & SHIFT LOCK
+-- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (4 AKSI SAJA) & SHIFT LOCK
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -634,6 +679,7 @@ local speedEnabled = false
 local moveSpeed = 42
 local safeCapEnabled = false
 local skipAnimEnabled = false
+local mapIntroHandled = false
 
 local function clearFlyObjects(char)
     if not char then return end
@@ -650,52 +696,41 @@ local function clearFlyObjects(char)
     end
 end
 
-local skipActionKeywords = {
-    "intro", "spawn", "start", "join", "entrance", "appear",
-    "hook", "unhook", "hang",
-    "hit", "attack", "slash", "swing", "strike", "punch", "hurt", "damage", "stagger", "stun", "flinch", "recoil",
-    "pallet", "break", "smash", "destroy", "kick", "drop"
+local allowedSkipKeywords = {
+    "intro", "cutscene", "cam", "camera", "mapintro", "roundstart", "matchstart", "spawn", "entrance", "showcase", "reveal",
+    "hook", "hang",
+    "hit", "attack", "slash", "swing", "strike", "lunge",
+    "pallet", "breakpallet", "smashpallet", "kickpallet", "destroy"
 }
 
-local locomotionKeywords = {
-    "walk", "run", "sprint", "jog", "move", "idle", "strafe", "climb", "vault"
+local excludedKeywords = {
+    "gen", "generator", "repair", "fix", "heal", "vault", "window", "locker", "chest", "totem", "gate", "exit", "walk", "run", "sprint", "idle"
 }
 
-local function isLocomotionTrack(track)
-    local name = (track.Name or ""):lower()
-    local animName = (track.Animation and track.Animation.Name or ""):lower()
-    for _, kw in ipairs(locomotionKeywords) do
-        if name:find(kw) or animName:find(kw) then
+local function matchesAnyKeyword(str, list)
+    if not str or str == "" then return false end
+    local low = str:lower()
+    for _, kw in ipairs(list) do
+        if low:find(kw, 1, true) then
             return true
         end
     end
     return false
 end
 
-local function isSkippableActionTrack(track)
-    if isLocomotionTrack(track) then
+local function isOnlyTargetActionTrack(track)
+    local tName = track.Name or ""
+    local aName = track.Animation and track.Animation.Name or ""
+    if matchesAnyKeyword(tName, excludedKeywords) or matchesAnyKeyword(aName, excludedKeywords) then
         return false
     end
-    local name = (track.Name or ""):lower()
-    local animName = (track.Animation and track.Animation.Name or ""):lower()
-    for _, kw in ipairs(skipActionKeywords) do
-        if name:find(kw) or animName:find(kw) then
-            return true
-        end
-    end
-    if track.Priority == Enum.AnimationPriority.Action
-        or track.Priority == Enum.AnimationPriority.Action2
-        or track.Priority == Enum.AnimationPriority.Action3
-        or track.Priority == Enum.AnimationPriority.Action4 then
-        return true
-    end
-    return false
+    return matchesAnyKeyword(tName, allowedSkipKeywords) or matchesAnyKeyword(aName, allowedSkipKeywords)
 end
 
 local function skipTargetActionTracksInAnimator(animator)
     if not animator then return end
     for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-        if isSkippableActionTrack(track) then
+        if isOnlyTargetActionTrack(track) then
             pcall(function()
                 if track.Length > 0 then
                     track.TimePosition = track.Length
@@ -707,8 +742,57 @@ local function skipTargetActionTracksInAnimator(animator)
     end
 end
 
-local function applySkipActionAnimations(char, humanoid)
+local function skipMapIntroCutsceneIfAny(char, humanoid)
+    pcall(function()
+        local cam = Workspace.CurrentCamera
+        if cam and cam.CameraType == Enum.CameraType.Scriptable then
+            if char and humanoid and char:FindFirstChild("HumanoidRootPart") then
+                cam.CameraType = Enum.CameraType.Custom
+                cam.CameraSubject = humanoid
+            end
+        end
+    end)
+
+    pcall(function()
+        local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+        if playerGui then
+            for _, gui in ipairs(playerGui:GetDescendants()) do
+                if gui:IsA("ScreenGui") and gui ~= ScreenGui then
+                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "map", "transition", "loading", "camera" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
+                        gui.Enabled = false
+                    end
+                elseif gui:IsA("Frame") and gui.Visible then
+                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
+                        gui.Visible = false
+                    end
+                end
+            end
+        end
+    end)
+
+    if humanoid and humanoid.WalkSpeed < 16 then
+        pcall(function()
+            humanoid.WalkSpeed = 16
+        end)
+    end
+end
+
+local function applySkipFourTargets(char, humanoid)
     if not skipAnimEnabled or not char then return end
+
+    if not mapIntroHandled then
+        mapIntroHandled = true
+        skipMapIntroCutsceneIfAny(char, humanoid)
+    else
+        pcall(function()
+            local cam = Workspace.CurrentCamera
+            if cam and cam.CameraType == Enum.CameraType.Scriptable and humanoid and char:FindFirstChild("HumanoidRootPart") then
+                cam.CameraType = Enum.CameraType.Custom
+                cam.CameraSubject = humanoid
+            end
+        end)
+    end
+
     pcall(function()
         if humanoid then
             local animator = humanoid:FindFirstChildOfClass("Animator")
@@ -716,7 +800,7 @@ local function applySkipActionAnimations(char, humanoid)
                 skipTargetActionTracksInAnimator(animator)
             end
             for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
-                if isSkippableActionTrack(track) then
+                if isOnlyTargetActionTrack(track) then
                     if track.Length > 0 then
                         track.TimePosition = track.Length
                     end
@@ -732,6 +816,15 @@ local function applySkipActionAnimations(char, humanoid)
         end
     end)
 end
+
+LocalPlayer.CharacterAdded:Connect(function(newChar)
+    mapIntroHandled = false
+    if skipAnimEnabled then
+        task.defer(function()
+            applySkipFourTargets(newChar, newChar:FindFirstChildOfClass("Humanoid"))
+        end)
+    end
+end)
 
 createToggle(mainPage, "Fly Mode (Analog + WASD) [ P ]", function(state)
     flyEnabled = state
@@ -760,11 +853,12 @@ createToggle(mainPage, "Safe Cap (Rem Kecepatan)", function(state)
     safeCapEnabled = state
 end)
 
-createToggle(mainPage, "Skip Animasi (Aksi & Transisi)", function(state)
+createToggle(mainPage, "Skip Animasi (Intro / Hook / Hit / Palet)", function(state)
     skipAnimEnabled = state
     if state then
+        mapIntroHandled = false
         local char = LocalPlayer.Character
-        applySkipActionAnimations(char, char and char:FindFirstChildOfClass("Humanoid"))
+        applySkipFourTargets(char, char and char:FindFirstChildOfClass("Humanoid"))
     end
 end)
 
@@ -822,7 +916,7 @@ RunService.RenderStepped:Connect(function()
     local humanoid = char and char:FindFirstChildOfClass("Humanoid")
 
     if skipAnimEnabled then
-        applySkipActionAnimations(char, humanoid)
+        applySkipFourTargets(char, humanoid)
     end
 
     if speedEnabled and humanoid then
@@ -1757,4 +1851,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.4 + Floating FPS & Ping loaded!")
+print("woila.hub v4.4 + Custom Logo URL & Credit loaded!")
