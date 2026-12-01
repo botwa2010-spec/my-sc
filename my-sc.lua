@@ -211,6 +211,43 @@ StatsLabel.TextSize = 10
 StatsLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 -- ==========================================
+-- 2B. FLOATING FPS & PING (REAL-TIME, DRAGGABLE)
+-- ==========================================
+local floatingStatsEnabled = false
+
+local FloatingStatsFrame = Instance.new("Frame")
+FloatingStatsFrame.Name = "FloatingFpsPing"
+FloatingStatsFrame.Parent = ScreenGui
+FloatingStatsFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 22)
+FloatingStatsFrame.BackgroundTransparency = 0.2
+FloatingStatsFrame.Position = UDim2.new(0.5, -65, 0.03, 0)
+FloatingStatsFrame.Size = UDim2.new(0, 130, 0, 32)
+FloatingStatsFrame.Active = true
+FloatingStatsFrame.Draggable = true
+FloatingStatsFrame.ZIndex = 10
+FloatingStatsFrame.Visible = false
+
+local FloatStatsCorner = Instance.new("UICorner")
+FloatStatsCorner.CornerRadius = UDim.new(0, 8)
+FloatStatsCorner.Parent = FloatingStatsFrame
+
+local FloatStatsStroke = Instance.new("UIStroke")
+FloatStatsStroke.Color = Color3.fromRGB(0, 255, 200)
+FloatStatsStroke.Thickness = 1.4
+FloatStatsStroke.Parent = FloatingStatsFrame
+
+local FloatingStatsText = Instance.new("TextLabel")
+FloatingStatsText.Name = "StatsText"
+FloatingStatsText.Parent = FloatingStatsFrame
+FloatingStatsText.BackgroundTransparency = 1
+FloatingStatsText.Size = UDim2.new(1, 0, 1, 0)
+FloatingStatsText.Font = Enum.Font.GothamBold
+FloatingStatsText.Text = "FPS: 60 | Ping: 0ms"
+FloatingStatsText.TextColor3 = Color3.fromRGB(0, 255, 200)
+FloatingStatsText.TextSize = 11
+FloatingStatsText.ZIndex = 11
+
+-- ==========================================
 -- 3. CONTAINER HALAMAN KANAN & KOMPONEN UI
 -- ==========================================
 local function createPage(name, canvasHeight)
@@ -234,7 +271,7 @@ end
 local infoPage = createPage("Info", 420)
 local mainPage = createPage("Main", 580)
 local survivorPage = createPage("Survivor", 480)
-local visualPage = createPage("Visual", 860)
+local visualPage = createPage("Visual", 920)
 local crosshairPage = createPage("Crosshair", 680)
 local killerPage = createPage("Killer", 200)
 local teleportPage = createPage("Teleport", 200)
@@ -567,6 +604,9 @@ RunService.RenderStepped:Connect(function(dt)
         pPing = math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
     end)
     StatsLabel.Text = string.format("Ping: %dms\nFPS: %d", pPing, latestFps)
+    if floatingStatsEnabled then
+        FloatingStatsText.Text = string.format("FPS: %d | Ping: %dms", latestFps, pPing)
+    end
 end)
 
 task.spawn(function()
@@ -610,8 +650,6 @@ local function clearFlyObjects(char)
     end
 end
 
--- Hanya skip animasi aksi/transisi spesifik (awal main, hook, hit/serang, hancur palet, kena hit)
--- sambil menjaga animasi jalan/lari normal tetap mulus tanpa kedut.
 local skipActionKeywords = {
     "intro", "spawn", "start", "join", "entrance", "appear",
     "hook", "unhook", "hang",
@@ -645,7 +683,6 @@ local function isSkippableActionTrack(track)
             return true
         end
     end
-    -- Banyak animasi aksi/hit/hook/pallet menggunakan prioritas Action / Action2 / Action3 / Action4
     if track.Priority == Enum.AnimationPriority.Action
         or track.Priority == Enum.AnimationPriority.Action2
         or track.Priority == Enum.AnimationPriority.Action3
@@ -788,7 +825,6 @@ RunService.RenderStepped:Connect(function()
         applySkipActionAnimations(char, humanoid)
     end
 
-    -- Set WalkSpeed hanya jika selisihnya jelas agar lari normal tidak kedut-kedut
     if speedEnabled and humanoid then
         local targetWs = safeCapEnabled and math.min(moveSpeed, 30) or moveSpeed
         if math.abs(humanoid.WalkSpeed - targetWs) > 0.25 then
@@ -1024,7 +1060,7 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ==========================================
--- 7. VISUAL & ESP PAGE + BOOST FPS KUAT (60+ FPS)
+-- 7. VISUAL & ESP PAGE + BOOST FPS KUAT + FLOATING FPS & PING
 -- ==========================================
 local fullbrightEnabled = false
 local killerEspEnabled = false
@@ -1104,6 +1140,11 @@ Workspace.DescendantAdded:Connect(function(obj)
     if fpsBoostEnabled then
         optimizePartForFps(obj)
     end
+end)
+
+createToggle(visualPage, "Floating FPS & Ping (Real-Time)", function(state)
+    floatingStatsEnabled = state
+    FloatingStatsFrame.Visible = state
 end)
 
 createToggle(visualPage, "Fullbright (Anti-Gelap)", function(state)
@@ -1716,4 +1757,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.4 + Skip Animasi Aksi & Lari Halus loaded!")
+print("woila.hub v4.4 + Floating FPS & Ping loaded!")
