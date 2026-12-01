@@ -9,12 +9,13 @@ local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
 local CUSTOM_LOGO_URL = "https://raw.githubusercontent.com/botwa2010-spec/my-sc/refs/heads/main/1794897535653.jpg"
 local FALLBACK_LOGO_ID = "rbxassetid://1000753187"
-local CREDIT_TEXT = "Credit: botwa2010-spec (my-sc)"
+local CREDIT_TEXT = "my-sc woila"
 
 local function resolveCustomLogo()
     if getcustomasset and (request or http_request or (syn and syn.request) or game.HttpGet) then
@@ -72,24 +73,22 @@ end
 
 attachGui(ScreenGui)
 
+-- Logo bundar melayang murni tanpa warna tepi/background tambahan
 local ToggleButton = Instance.new("ImageButton")
 ToggleButton.Name = "FloatingLogo"
 ToggleButton.Parent = ScreenGui
-ToggleButton.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+ToggleButton.BackgroundTransparency = 1
+ToggleButton.BorderSizePixel = 0
 ToggleButton.Position = UDim2.new(0.04, 0, 0.18, 0)
-ToggleButton.Size = UDim2.new(0, 52, 0, 52)
+ToggleButton.Size = UDim2.new(0, 56, 0, 56)
 ToggleButton.Image = CUSTOM_LOGO_ID
+ToggleButton.ScaleType = Enum.ScaleType.Crop
 ToggleButton.Active = true
 ToggleButton.Draggable = true
 
 local ToggleCorner = Instance.new("UICorner")
 ToggleCorner.CornerRadius = UDim.new(1, 0)
 ToggleCorner.Parent = ToggleButton
-
-local ToggleStroke = Instance.new("UIStroke")
-ToggleStroke.Color = Color3.fromRGB(0, 255, 200)
-ToggleStroke.Thickness = 2
-ToggleStroke.Parent = ToggleButton
 
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
@@ -128,35 +127,53 @@ HeaderLogo.BackgroundTransparency = 1
 HeaderLogo.Position = UDim2.new(0, 12, 0, 7)
 HeaderLogo.Size = UDim2.new(0, 24, 0, 24)
 HeaderLogo.Image = CUSTOM_LOGO_ID
+HeaderLogo.ScaleType = Enum.ScaleType.Crop
 
 local HeaderLogoCorner = Instance.new("UICorner")
 HeaderLogoCorner.CornerRadius = UDim.new(1, 0)
 HeaderLogoCorner.Parent = HeaderLogo
 
+-- Teks woila.hub dengan gaya font lukisan/artistik + rainbow berganti warna
 local TitleLabel = Instance.new("TextLabel")
 TitleLabel.Parent = TopBar
 TitleLabel.BackgroundTransparency = 1
 TitleLabel.Position = UDim2.new(0, 42, 0, 0)
-TitleLabel.Size = UDim2.new(0, 130, 1, 0)
-TitleLabel.Font = Enum.Font.GothamBlack
+TitleLabel.Size = UDim2.new(0, 150, 1, 0)
+TitleLabel.Font = Enum.Font.FredokaOne
 TitleLabel.Text = "woila.hub"
-TitleLabel.TextColor3 = Color3.fromRGB(0, 255, 200)
-TitleLabel.TextSize = 16
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextSize = 18
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local TitleStroke = Instance.new("UIStroke")
+TitleStroke.Color = Color3.fromRGB(15, 10, 25)
+TitleStroke.Thickness = 1.6
+TitleStroke.Parent = TitleLabel
 
 local TitleGradient = Instance.new("UIGradient")
 TitleGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 200)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 100, 255))
+    ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 65, 105)),
+    ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 45)),
+    ColorSequenceKeypoint.new(0.40, Color3.fromRGB(95, 255, 115)),
+    ColorSequenceKeypoint.new(0.60, Color3.fromRGB(55, 225, 255)),
+    ColorSequenceKeypoint.new(0.80, Color3.fromRGB(155, 95, 255)),
+    ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 75, 195))
 })
 TitleGradient.Parent = TitleLabel
+
+local rainbowPhase = 0
+RunService.RenderStepped:Connect(function(dt)
+    rainbowPhase = (rainbowPhase + (dt or 0.016) * 0.45) % 1
+    TitleGradient.Offset = Vector2.new(rainbowPhase - 0.5, 0)
+    TitleGradient.Rotation = (rainbowPhase * 360) % 360
+end)
 
 local CreditTopLabel = Instance.new("TextLabel")
 CreditTopLabel.Name = "CreditLabel"
 CreditTopLabel.Parent = TopBar
 CreditTopLabel.BackgroundTransparency = 1
-CreditTopLabel.Position = UDim2.new(0, 175, 0, 0)
-CreditTopLabel.Size = UDim2.new(1, -218, 1, 0)
+CreditTopLabel.Position = UDim2.new(0, 195, 0, 0)
+CreditTopLabel.Size = UDim2.new(1, -238, 1, 0)
 CreditTopLabel.Font = Enum.Font.GothamSemibold
 CreditTopLabel.Text = CREDIT_TEXT
 CreditTopLabel.TextColor3 = Color3.fromRGB(190, 170, 255)
@@ -292,6 +309,59 @@ FloatingStatsText.TextSize = 11
 FloatingStatsText.ZIndex = 11
 
 -- ==========================================
+-- 2C. FLOATING NEXT KILLER & NEXT MAP (DRAGGABLE)
+-- ==========================================
+local nextMatchDetectorEnabled = false
+
+local NextMatchFrame = Instance.new("Frame")
+NextMatchFrame.Name = "FloatingNextMatch"
+NextMatchFrame.Parent = ScreenGui
+NextMatchFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 22)
+NextMatchFrame.BackgroundTransparency = 0.16
+NextMatchFrame.Position = UDim2.new(0.70, 0, 0.04, 0)
+NextMatchFrame.Size = UDim2.new(0, 215, 0, 96)
+NextMatchFrame.Active = true
+NextMatchFrame.Draggable = true
+NextMatchFrame.ZIndex = 12
+NextMatchFrame.Visible = false
+
+local NextMatchCorner = Instance.new("UICorner")
+NextMatchCorner.CornerRadius = UDim.new(0, 8)
+NextMatchCorner.Parent = NextMatchFrame
+
+local NextMatchStroke = Instance.new("UIStroke")
+NextMatchStroke.Color = Color3.fromRGB(175, 75, 255)
+NextMatchStroke.Thickness = 1.5
+NextMatchStroke.Parent = NextMatchFrame
+
+local NextMatchHeader = Instance.new("TextLabel")
+NextMatchHeader.Parent = NextMatchFrame
+NextMatchHeader.BackgroundTransparency = 1
+NextMatchHeader.Position = UDim2.new(0, 10, 0, 4)
+NextMatchHeader.Size = UDim2.new(1, -20, 0, 16)
+NextMatchHeader.Font = Enum.Font.GothamBold
+NextMatchHeader.Text = "NEXT MATCH DETECTOR"
+NextMatchHeader.TextColor3 = Color3.fromRGB(0, 255, 200)
+NextMatchHeader.TextSize = 10
+NextMatchHeader.TextXAlignment = Enum.TextXAlignment.Left
+NextMatchHeader.ZIndex = 13
+
+local NextMatchBody = Instance.new("TextLabel")
+NextMatchBody.Name = "BodyText"
+NextMatchBody.Parent = NextMatchFrame
+NextMatchBody.BackgroundTransparency = 1
+NextMatchBody.Position = UDim2.new(0, 10, 0, 20)
+NextMatchBody.Size = UDim2.new(1, -20, 1, -24)
+NextMatchBody.Font = Enum.Font.GothamSemibold
+NextMatchBody.Text = "Next Killer: Mencari...\nTipe Killer: -\nUSN Killer: -\nNext Map: Mencari..."
+NextMatchBody.TextColor3 = Color3.fromRGB(235, 235, 245)
+NextMatchBody.TextSize = 10
+NextMatchBody.TextXAlignment = Enum.TextXAlignment.Left
+NextMatchBody.TextYAlignment = Enum.TextYAlignment.Top
+NextMatchBody.TextWrapped = true
+NextMatchBody.ZIndex = 13
+
+-- ==========================================
 -- 3. CONTAINER HALAMAN KANAN & KOMPONEN UI
 -- ==========================================
 local function createPage(name, canvasHeight)
@@ -313,7 +383,7 @@ local function createPage(name, canvasHeight)
 end
 
 local infoPage = createPage("Info", 480)
-local mainPage = createPage("Main", 580)
+local mainPage = createPage("Main", 660)
 local survivorPage = createPage("Survivor", 480)
 local visualPage = createPage("Visual", 920)
 local crosshairPage = createPage("Crosshair", 680)
@@ -631,7 +701,7 @@ local fpsCard = createInfoCard(infoPage, "FPS Game", "60 FPS")
 local playerCountCard = createInfoCard(infoPage, "Jumlah Pemain", "0 / 0")
 local serverCodeCard = createInfoCard(infoPage, "Code Server (JobId)", "Memuat...")
 local serverRegionCard = createInfoCard(infoPage, "Server Negara", "SG / ID (Asia)")
-local creditCard = createInfoCard(infoPage, "Script Credit", CREDIT_TEXT)
+local creditCard = createInfoCard(infoPage, "Credit", CREDIT_TEXT)
 
 local latestFps = 60
 local fpsAcc = 0
@@ -671,7 +741,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (4 AKSI SAJA) & SHIFT LOCK
+-- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (KARAKTER LANGSUNG JALAN), NEXT MATCH DETECTOR & SHIFT LOCK
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -679,7 +749,6 @@ local speedEnabled = false
 local moveSpeed = 42
 local safeCapEnabled = false
 local skipAnimEnabled = false
-local mapIntroHandled = false
 
 local function clearFlyObjects(char)
     if not char then return end
@@ -742,12 +811,15 @@ local function skipTargetActionTracksInAnimator(animator)
     end
 end
 
-local function skipMapIntroCutsceneIfAny(char, humanoid)
+-- Paksa kamera kembali ke karakter & hidupkan gerak karakter langsung (bukan kamera yang jalan)
+local function forceCharacterControlAndSkipIntro(char, humanoid)
     pcall(function()
         local cam = Workspace.CurrentCamera
-        if cam and cam.CameraType == Enum.CameraType.Scriptable then
-            if char and humanoid and char:FindFirstChild("HumanoidRootPart") then
+        if cam then
+            if cam.CameraType ~= Enum.CameraType.Custom then
                 cam.CameraType = Enum.CameraType.Custom
+            end
+            if humanoid and cam.CameraSubject ~= humanoid then
                 cam.CameraSubject = humanoid
             end
         end
@@ -757,12 +829,12 @@ local function skipMapIntroCutsceneIfAny(char, humanoid)
         local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
         if playerGui then
             for _, gui in ipairs(playerGui:GetDescendants()) do
-                if gui:IsA("ScreenGui") and gui ~= ScreenGui then
-                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "map", "transition", "loading", "camera" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
+                if gui:IsA("ScreenGui") and gui ~= ScreenGui and gui.Name ~= "FloatingFpsPing" and gui.Name ~= "FloatingNextMatch" then
+                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition", "showcase", "reveal" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
                         gui.Enabled = false
                     end
                 elseif gui:IsA("Frame") and gui.Visible then
-                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
+                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition", "showcase", "reveal" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
                         gui.Visible = false
                     end
                 end
@@ -770,28 +842,38 @@ local function skipMapIntroCutsceneIfAny(char, humanoid)
         end
     end)
 
-    if humanoid and humanoid.WalkSpeed < 16 then
+    if humanoid then
         pcall(function()
-            humanoid.WalkSpeed = 16
+            if humanoid.PlatformStand then humanoid.PlatformStand = false end
+            if humanoid.Sit then humanoid.Sit = false end
+            if not speedEnabled and humanoid.WalkSpeed < 16 then
+                humanoid.WalkSpeed = 16
+            end
+            local st = humanoid:GetState()
+            if st == Enum.HumanoidStateType.PlatformStand or st == Enum.HumanoidStateType.Seated or st == Enum.HumanoidStateType.None then
+                humanoid:ChangeState(Enum.HumanoidStateType.Running)
+            end
+        end)
+    end
+
+    if char then
+        pcall(function()
+            for _, valName in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned" }) do
+                if char:GetAttribute(valName) == true then
+                    char:SetAttribute(valName, false)
+                end
+                local bVal = char:FindFirstChild(valName, true)
+                if bVal and bVal:IsA("BoolValue") and bVal.Value == true then
+                    bVal.Value = false
+                end
+            end
         end)
     end
 end
 
 local function applySkipFourTargets(char, humanoid)
     if not skipAnimEnabled or not char then return end
-
-    if not mapIntroHandled then
-        mapIntroHandled = true
-        skipMapIntroCutsceneIfAny(char, humanoid)
-    else
-        pcall(function()
-            local cam = Workspace.CurrentCamera
-            if cam and cam.CameraType == Enum.CameraType.Scriptable and humanoid and char:FindFirstChild("HumanoidRootPart") then
-                cam.CameraType = Enum.CameraType.Custom
-                cam.CameraSubject = humanoid
-            end
-        end)
-    end
+    forceCharacterControlAndSkipIntro(char, humanoid)
 
     pcall(function()
         if humanoid then
@@ -818,10 +900,14 @@ local function applySkipFourTargets(char, humanoid)
 end
 
 LocalPlayer.CharacterAdded:Connect(function(newChar)
-    mapIntroHandled = false
     if skipAnimEnabled then
-        task.defer(function()
-            applySkipFourTargets(newChar, newChar:FindFirstChildOfClass("Humanoid"))
+        task.spawn(function()
+            local hum = newChar:WaitForChild("Humanoid", 5)
+            for _ = 1, 15 do
+                if not skipAnimEnabled then break end
+                applySkipFourTargets(newChar, hum)
+                task.wait(0.1)
+            end
         end)
     end
 end)
@@ -856,10 +942,14 @@ end)
 createToggle(mainPage, "Skip Animasi (Intro / Hook / Hit / Palet)", function(state)
     skipAnimEnabled = state
     if state then
-        mapIntroHandled = false
         local char = LocalPlayer.Character
         applySkipFourTargets(char, char and char:FindFirstChildOfClass("Humanoid"))
     end
+end)
+
+createToggle(mainPage, "Deteksi Next Match (Killer & Map)", function(state)
+    nextMatchDetectorEnabled = state
+    NextMatchFrame.Visible = state
 end)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -954,6 +1044,124 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
+-- Scanner Next Killer, Tipe Killer, USN Next Killer & Next Map
+local function scanNextMatchInfo()
+    local nextKillerUsn = nil
+    local nextKillerDisplay = nil
+    local killerType = nil
+    local nextMap = nil
+
+    local containers = { ReplicatedStorage, Workspace }
+    for _, plr in ipairs(Players:GetPlayers()) do
+        table.insert(containers, plr)
+    end
+
+    local function inspectContainer(rootObj)
+        for _, obj in ipairs(rootObj:GetDescendants()) do
+            local n = obj.Name:lower()
+
+            if obj:IsA("StringValue") or obj:IsA("ObjectValue") then
+                local valStr = ""
+                if obj:IsA("StringValue") then
+                    valStr = tostring(obj.Value)
+                elseif obj:IsA("ObjectValue") and obj.Value then
+                    valStr = tostring(obj.Value.Name)
+                end
+
+                if valStr ~= "" and valStr ~= "None" and valStr ~= "Nil" then
+                    if (n:find("nextkiller") or n:find("upcomingkiller") or n:find("chosenkiller") or n:find("selectedkiller") or n:find("killeruser") or n:find("killername") or n == "killer") and not nextKillerUsn then
+                        nextKillerUsn = valStr
+                    elseif (n:find("killertype") or n:find("killerclass") or n:find("killerrole") or n:find("killerid") or n:find("murderertype")) and not killerType then
+                        killerType = valStr
+                    elseif (n:find("nextmap") or n:find("upcomingmap") or n:find("selectedmap") or n:find("chosenmap") or n:find("votemap") or n == "map" or n == "selected_map") and not nextMap then
+                        nextMap = valStr
+                    end
+                end
+            end
+
+            for attrName, attrVal in pairs(obj:GetAttributes()) do
+                local aLow = tostring(attrName):lower()
+                local sVal = tostring(attrVal)
+                if sVal ~= "" and sVal ~= "nil" and sVal ~= "None" then
+                    if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killername") or aLow == "killer") and not nextKillerUsn then
+                        nextKillerUsn = sVal
+                    elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killer")) and not killerType then
+                        killerType = sVal
+                    elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow == "map") and not nextMap then
+                        nextMap = sVal
+                    end
+                end
+            end
+        end
+    end
+
+    for _, c in ipairs(containers) do
+        pcall(function()
+            inspectContainer(c)
+        end)
+    end
+
+    -- Cek juga GUI teks di PlayerGui yang menampilkan next killer / next map
+    pcall(function()
+        local pg = LocalPlayer:FindFirstChild("PlayerGui")
+        if pg then
+            for _, lbl in ipairs(pg:GetDescendants()) do
+                if lbl:IsA("TextLabel") and lbl.Visible then
+                    local txt = tostring(lbl.Text)
+                    local low = txt:lower()
+                    if not nextMap and (low:find("next map") or low:find("map:")) then
+                        nextMap = txt:gsub("^[Nn]ext%s*[Mm]ap%s*:?%s*", ""):gsub("^[Mm]ap%s*:?%s*", "")
+                    end
+                    if not nextKillerUsn and (low:find("next killer") or low:find("killer:")) then
+                        nextKillerUsn = txt:gsub("^[Nn]ext%s*[Kk]iller%s*:?%s*", ""):gsub("^[Kk]iller%s*:?%s*", "")
+                    end
+                end
+            end
+        end
+    end)
+
+    -- Cocokkan USN jika cocok dengan player di server untuk mendapatkan DisplayName & tipe killer jika ada
+    if nextKillerUsn then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr.Name:lower() == nextKillerUsn:lower() or plr.DisplayName:lower() == nextKillerUsn:lower() then
+                nextKillerUsn = plr.Name
+                nextKillerDisplay = plr.DisplayName
+                if not killerType then
+                    local kAttr = plr:GetAttribute("KillerType") or plr:GetAttribute("Killer") or plr:GetAttribute("SelectedKiller")
+                    if kAttr then killerType = tostring(kAttr) end
+                end
+                break
+            end
+        end
+    end
+
+    return {
+        usn = nextKillerUsn or "Belum Terdeteksi",
+        display = nextKillerDisplay,
+        killerType = killerType or "Standar / Belum Terdeteksi",
+        map = nextMap or "Belum Terdeteksi"
+    }
+end
+
+task.spawn(function()
+    while true do
+        if nextMatchDetectorEnabled then
+            pcall(function()
+                local info = scanNextMatchInfo()
+                local usnFormatted = info.display and (info.usn .. " (" .. info.display .. ")") or info.usn
+                NextMatchBody.Text = string.format(
+                    "Next Killer: %s\nTipe Killer: %s\nUSN Killer: %s\nNext Map: %s",
+                    info.usn,
+                    info.killerType,
+                    usnFormatted,
+                    info.map
+                )
+            end)
+        end
+        task.wait(1)
+    end
+end)
+
 local freeCamLookEnabled = false
 createToggle(mainPage, "Free Camera / Shift Lock [ L ]", function(state)
     freeCamLookEnabled = state
@@ -974,11 +1182,12 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ==========================================
--- 6. SURVIVOR PAGE (GOD MODE ATTEMPT, AUTO KS, AUTO GEN, PARRY)
+-- 6. SURVIVOR PAGE (GOD MODE TANPA TOMBOL LONCAT, AUTO KS, AUTO GEN, PARRY)
 -- ==========================================
 local godModeEnabled = false
 local savedWalkSpeed = 16
 local savedJumpPower = 50
+local savedJumpHeight = 7.2
 local autoSkillCheckEnabled = false
 local autoGeneratorAutoRun = false
 local autoParryEnabled = false
@@ -991,6 +1200,28 @@ local statusFalseNames = {
     "Hooked", "IsHooked", "OnHook",
     "Carried", "IsCarried", "Grabbed", "Stunned", "Ragdoll"
 }
+
+local function setJumpButtonHidden(hidden)
+    pcall(function()
+        local pg = LocalPlayer:FindFirstChild("PlayerGui")
+        if not pg then return end
+        local touchGui = pg:FindFirstChild("TouchGui")
+        if touchGui then
+            local jumpBtn = touchGui:FindFirstChild("JumpButton", true)
+            if jumpBtn and jumpBtn:IsA("GuiObject") then
+                jumpBtn.Visible = not hidden
+            end
+        end
+        for _, gui in ipairs(pg:GetDescendants()) do
+            if gui:IsA("GuiObject") then
+                local n = gui.Name:lower()
+                if n:find("jump") and (gui:IsA("ImageButton") or gui:IsA("TextButton") or gui:IsA("Frame")) then
+                    gui.Visible = not hidden
+                end
+            end
+        end
+    end)
+end
 
 local function sanitizeInjuryAndFallState(char, root, hum)
     if char then
@@ -1039,16 +1270,22 @@ local function sanitizeInjuryAndFallState(char, root, hum)
             end
             if hum.PlatformStand then hum.PlatformStand = false end
             if hum.Sit then hum.Sit = false end
-            if hum.JumpPower <= 0 then hum.JumpPower = savedJumpPower or 50 end
+            -- Nonaktifkan lompat & sembunyikan tombol loncat saat God Mode aktif
+            hum.JumpPower = 0
+            hum.JumpHeight = 0
+            hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
             local st = hum:GetState()
             if st == Enum.HumanoidStateType.PlatformStand
                 or st == Enum.HumanoidStateType.Seated
                 or st == Enum.HumanoidStateType.FallingDown
-                or st == Enum.HumanoidStateType.Ragdoll then
+                or st == Enum.HumanoidStateType.Ragdoll
+                or st == Enum.HumanoidStateType.Jumping then
                 hum:ChangeState(Enum.HumanoidStateType.Running)
             end
         end)
     end
+
+    setJumpButtonHidden(true)
 
     if char and root then
         for _, obj in ipairs(root:GetDescendants()) do
@@ -1068,19 +1305,27 @@ createToggle(survivorPage, "God Mode (Client Attempt)", function(state)
     local char = LocalPlayer.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local root = char and char:FindFirstChild("HumanoidRootPart")
-    if state and hum then
-        savedWalkSpeed = (hum.WalkSpeed >= 12) and hum.WalkSpeed or 16
-        savedJumpPower = (hum.JumpPower > 0) and hum.JumpPower or 50
+    if state then
+        if hum then
+            savedWalkSpeed = (hum.WalkSpeed >= 12) and hum.WalkSpeed or 16
+            if hum.JumpPower > 0 then savedJumpPower = hum.JumpPower end
+            if hum.JumpHeight > 0 then savedJumpHeight = hum.JumpHeight end
+        end
         sanitizeInjuryAndFallState(char, root, hum)
-    elseif not state and hum then
-        pcall(function()
-            hum.PlatformStand = false
-            hum.Sit = false
-            hum.JumpPower = savedJumpPower or 50
-            if not speedEnabled then
-                hum.WalkSpeed = savedWalkSpeed or 16
-            end
-        end)
+    else
+        setJumpButtonHidden(false)
+        if hum then
+            pcall(function()
+                hum.PlatformStand = false
+                hum.Sit = false
+                hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+                hum.JumpPower = savedJumpPower or 50
+                hum.JumpHeight = savedJumpHeight or 7.2
+                if not speedEnabled then
+                    hum.WalkSpeed = savedWalkSpeed or 16
+                end
+            end)
+        end
     end
 end)
 
@@ -1851,4 +2096,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.4 + Custom Logo URL & Credit loaded!")
+print("woila.hub v4.5 loaded!")
