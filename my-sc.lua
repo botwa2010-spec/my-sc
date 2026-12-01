@@ -12,7 +12,7 @@ local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
-local CUSTOM_LOGO_ID = "rbxassetid://1000753187"
+local CUSTOM_LOGO_ID = "https://raw.githubusercontent.com/botwa2010-spec/my-sc/refs/heads/main/1794897535653.jpg"
 
 -- ==========================================
 -- 1. SETUP UI UTAMA (TEMA FOTO 2 + BLUR IPHONE)
