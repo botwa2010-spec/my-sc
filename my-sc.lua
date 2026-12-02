@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
@@ -317,7 +318,7 @@ NextMatchFrame.Parent = ScreenGui
 NextMatchFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 22)
 NextMatchFrame.BackgroundTransparency = 0.16
 NextMatchFrame.Position = UDim2.new(0.70, 0, 0.04, 0)
-NextMatchFrame.Size = UDim2.new(0, 215, 0, 96)
+NextMatchFrame.Size = UDim2.new(0, 225, 0, 102)
 NextMatchFrame.Active = true
 NextMatchFrame.Draggable = true
 NextMatchFrame.ZIndex = 12
@@ -653,7 +654,7 @@ local function createColorSelector(page, title, initialColor, onSelectColor)
 end
 
 -- ==========================================
--- 4. HALAMAN INFO SERVER
+-- 4. HALAMAN INFO SERVER (NAMA MAP ROBLOX YANG DIMASUKI)
 -- ==========================================
 local function createInfoCard(page, title, valueText)
     local card = Instance.new("Frame")
@@ -701,6 +702,16 @@ local serverCodeCard = createInfoCard(infoPage, "Code Server (JobId)", "Memuat..
 local serverRegionCard = createInfoCard(infoPage, "Server Negara", "SG / ID (Asia)")
 local creditCard = createInfoCard(infoPage, "Credit", CREDIT_TEXT)
 
+local cachedRobloxGameName = nil
+task.spawn(function()
+    pcall(function()
+        local info = MarketplaceService:GetProductInfoAsync(game.PlaceId)
+        if info and info.Name and info.Name ~= "" then
+            cachedRobloxGameName = info.Name
+        end
+    end)
+end)
+
 local latestFps = 60
 local fpsAcc = 0
 local frameAcc = 0
@@ -725,7 +736,7 @@ end)
 task.spawn(function()
     while true do
         pcall(function()
-            mapNameCard.ValueLabel.Text = Workspace.Name or "Unknown"
+            mapNameCard.ValueLabel.Text = cachedRobloxGameName or ("Place #" .. tostring(game.PlaceId))
             local pPing = math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
             playerPingCard.ValueLabel.Text = pPing .. " ms"
             serverPingCard.ValueLabel.Text = math.clamp(pPing + math.random(2, 6), 10, 120) .. " ms"
@@ -739,7 +750,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (ANTI-MUTER PALET & HANCUR GEN KILLER), NEXT MATCH DETECTOR & SHIFT LOCK
+-- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (ANTI-MUTER GEN & PALET), NEXT MATCH DETECTOR & SHIFT LOCK
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -800,9 +811,8 @@ local function isOnlyTargetActionTrack(track)
     if matchesAnyKeyword(tName, allowedSkipKeywords) or matchesAnyKeyword(aName, allowedSkipKeywords) then
         return true
     end
-    -- Deteksi kombinasi kata aksi merusak + gen/palet
     local combined = (tName .. " " .. aName):lower()
-    if (combined:find("break", 1, true) or combined:find("kick", 1, true) or combined:find("smash", 1, true) or combined:find("destroy", 1, true))
+    if (combined:find("break", 1, true) or combined:find("kick", 1, true) or combined:find("smash", 1, true) or combined:find("destroy", 1, true) or combined:find("damage", 1, true))
         and (combined:find("gen", 1, true) or combined:find("pallet", 1, true) or combined:find("hook", 1, true)) then
         return true
     end
@@ -819,7 +829,7 @@ local function skipTargetActionTracksInAnimator(animator)
                 if track.Length > 0 then
                     track.TimePosition = track.Length
                 end
-                track:AdjustSpeed(30)
+                track:AdjustSpeed(50)
                 track:Stop(0)
             end)
         end
@@ -827,8 +837,8 @@ local function skipTargetActionTracksInAnimator(animator)
     return skippedAny
 end
 
--- Hentikan putaran liar / body mover asing saat menghancurkan palet atau gen tanpa memaksa posisi CFrame
-local function stopSpinAndReleaseLocks(char, humanoid)
+-- Lepaskan hambatan gerak & pulihkan rotasi normal agar karakter bergerak mengikuti arah analog/WASD tanpa berputar
+local function releaseActionLockWithoutSpin(char, humanoid)
     pcall(function()
         local cam = Workspace.CurrentCamera
         if cam and cam.CameraType ~= Enum.CameraType.Custom then
@@ -838,42 +848,6 @@ local function stopSpinAndReleaseLocks(char, humanoid)
             end
         end
     end)
-
-    if char then
-        pcall(function()
-            local root = char:FindFirstChild("HumanoidRootPart")
-            if root then
-                if root.Anchored then
-                    root.Anchored = false
-                end
-                root.AssemblyAngularVelocity = Vector3.zero
-                for _, obj in ipairs(root:GetChildren()) do
-                    if obj.Name ~= "WoilaFlyGyro" and obj.Name ~= "WoilaFlyVel" then
-                        if obj:IsA("BodyAngularVelocity") or obj:IsA("AngularVelocity") or obj:IsA("AlignOrientation") or obj:IsA("Torque") then
-                            obj:Destroy()
-                        end
-                    end
-                end
-            end
-            for _, part in ipairs(char:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    if part.Anchored then
-                        part.Anchored = false
-                    end
-                    part.AssemblyAngularVelocity = Vector3.zero
-                end
-            end
-            for _, valName in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned", "ActionLock", "Busy", "Hooking", "Breaking", "Kicking" }) do
-                if char:GetAttribute(valName) == true then
-                    char:SetAttribute(valName, false)
-                end
-                local bVal = char:FindFirstChild(valName, true)
-                if bVal and bVal:IsA("BoolValue") and bVal.Value == true then
-                    bVal.Value = false
-                end
-            end
-        end)
-    end
 
     if humanoid then
         pcall(function()
@@ -887,6 +861,29 @@ local function stopSpinAndReleaseLocks(char, humanoid)
             local st = humanoid:GetState()
             if st == Enum.HumanoidStateType.PlatformStand or st == Enum.HumanoidStateType.Seated or st == Enum.HumanoidStateType.None then
                 humanoid:ChangeState(Enum.HumanoidStateType.Running)
+            end
+        end)
+    end
+
+    if char then
+        pcall(function()
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root and root.Anchored then
+                root.Anchored = false
+            end
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") and part.Anchored then
+                    part.Anchored = false
+                end
+            end
+            for _, valName in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned", "ActionLock", "Busy", "Hooking", "Breaking", "Kicking" }) do
+                if char:GetAttribute(valName) == true then
+                    char:SetAttribute(valName, false)
+                end
+                local bVal = char:FindFirstChild(valName, true)
+                if bVal and bVal:IsA("BoolValue") and bVal.Value == true then
+                    bVal.Value = false
+                end
             end
         end)
     end
@@ -925,7 +922,7 @@ local function applySkipTargetActions(char, humanoid)
                     if track.Length > 0 then
                         track.TimePosition = track.Length
                     end
-                    track:AdjustSpeed(30)
+                    track:AdjustSpeed(50)
                     track:Stop(0)
                 end
             end
@@ -937,23 +934,13 @@ local function applySkipTargetActions(char, humanoid)
         end
     end)
 
-    local root = char:FindFirstChild("HumanoidRootPart")
-    local hasSpin = false
-    if root then
-        pcall(function()
-            if root.AssemblyAngularVelocity.Magnitude > 1.5 then
-                hasSpin = true
-            end
-        end)
-    end
-
     local camScriptable = false
     pcall(function()
         camScriptable = (Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable)
     end)
 
-    if skipped or hasSpin or camScriptable or (humanoid and (humanoid.WalkSpeed <= 2 or humanoid.PlatformStand or not humanoid.AutoRotate)) then
-        stopSpinAndReleaseLocks(char, humanoid)
+    if skipped or camScriptable or (humanoid and (humanoid.WalkSpeed <= 2 or humanoid.PlatformStand or not humanoid.AutoRotate)) then
+        releaseActionLockWithoutSpin(char, humanoid)
     end
 end
 
@@ -1102,7 +1089,44 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- Scanner Next Killer, Tipe Killer, USN Next Killer & Next Map
+-- Scanner Next Killer (Resolve UserId -> USN), Tipe Killer & Next Map di Violence District
+local function resolvePlayerFromValue(rawVal)
+    if rawVal == nil then return nil, nil end
+    local str = tostring(rawVal)
+    if str == "" or str == "0" or str == "None" or str == "Nil" then return nil, nil end
+
+    local numId = tonumber(str)
+    if numId and numId > 10000 then
+        local plr = Players:GetPlayerByUserId(math.floor(numId))
+        if plr then
+            return plr.Name, plr.DisplayName
+        end
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p.UserId == math.floor(numId) then
+                return p.Name, p.DisplayName
+            end
+        end
+        return "ID:" .. tostring(math.floor(numId)), nil
+    end
+
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower() == str:lower() or p.DisplayName:lower() == str:lower() then
+            return p.Name, p.DisplayName
+        end
+    end
+
+    return str, nil
+end
+
+local function isValidMapCandidateName(nameStr)
+    if not nameStr or nameStr == "" then return false end
+    local low = nameStr:lower()
+    if low == "workspace" or low == "lobby" or low == "lobi" or low == "none" or low == "nil" or low == "unknown" or low == "map" or low == "maps" then
+        return false
+    end
+    return true
+end
+
 local function scanNextMatchInfo()
     local nextKillerUsn = nil
     local nextKillerDisplay = nil
@@ -1118,21 +1142,28 @@ local function scanNextMatchInfo()
         for _, obj in ipairs(rootObj:GetDescendants()) do
             local n = obj.Name:lower()
 
-            if obj:IsA("StringValue") or obj:IsA("ObjectValue") then
-                local valStr = ""
-                if obj:IsA("StringValue") then
-                    valStr = tostring(obj.Value)
-                elseif obj:IsA("ObjectValue") and obj.Value then
-                    valStr = tostring(obj.Value.Name)
+            if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("ObjectValue") then
+                local valRaw = nil
+                if obj:IsA("ObjectValue") and obj.Value then
+                    valRaw = obj.Value.Name
+                elseif not obj:IsA("ObjectValue") then
+                    valRaw = obj.Value
                 end
 
-                if valStr ~= "" and valStr ~= "None" and valStr ~= "Nil" then
-                    if (n:find("nextkiller") or n:find("upcomingkiller") or n:find("chosenkiller") or n:find("selectedkiller") or n:find("killeruser") or n:find("killername") or n == "killer") and not nextKillerUsn then
-                        nextKillerUsn = valStr
-                    elseif (n:find("killertype") or n:find("killerclass") or n:find("killerrole") or n:find("killerid") or n:find("murderertype")) and not killerType then
-                        killerType = valStr
-                    elseif (n:find("nextmap") or n:find("upcomingmap") or n:find("selectedmap") or n:find("chosenmap") or n:find("votemap") or n == "map" or n == "selected_map") and not nextMap then
-                        nextMap = valStr
+                local sVal = valRaw ~= nil and tostring(valRaw) or ""
+                if sVal ~= "" and sVal ~= "None" and sVal ~= "Nil" then
+                    if (n:find("nextkiller") or n:find("upcomingkiller") or n:find("chosenkiller") or n:find("selectedkiller") or n:find("killeruser") or n:find("killerid") or n:find("killername") or n == "killer") and not nextKillerUsn then
+                        local u, d = resolvePlayerFromValue(valRaw)
+                        if u then
+                            nextKillerUsn = u
+                            nextKillerDisplay = d
+                        end
+                    elseif (n:find("killertype") or n:find("killerclass") or n:find("killerrole") or n:find("murderertype") or n:find("killerchar") or n:find("killer")) and not killerType and not tonumber(sVal) then
+                        killerType = sVal
+                    elseif (n:find("nextmap") or n:find("upcomingmap") or n:find("selectedmap") or n:find("chosenmap") or n:find("votemap") or n:find("currentmap") or n == "map" or n == "selected_map") and not nextMap then
+                        if isValidMapCandidateName(sVal) then
+                            nextMap = sVal
+                        end
                     end
                 end
             end
@@ -1141,12 +1172,18 @@ local function scanNextMatchInfo()
                 local aLow = tostring(attrName):lower()
                 local sVal = tostring(attrVal)
                 if sVal ~= "" and sVal ~= "nil" and sVal ~= "None" then
-                    if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killername") or aLow == "killer") and not nextKillerUsn then
-                        nextKillerUsn = sVal
-                    elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killer")) and not killerType then
+                    if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killerid") or aLow:find("killername") or aLow == "killer") and not nextKillerUsn then
+                        local u, d = resolvePlayerFromValue(attrVal)
+                        if u then
+                            nextKillerUsn = u
+                            nextKillerDisplay = d
+                        end
+                    elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killerchar") or aLow:find("killer")) and not killerType and not tonumber(sVal) then
                         killerType = sVal
-                    elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow == "map") and not nextMap then
-                        nextMap = sVal
+                    elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow:find("currentmap") or aLow == "map") and not nextMap then
+                        if isValidMapCandidateName(sVal) then
+                            nextMap = sVal
+                        end
                     end
                 end
             end
@@ -1159,6 +1196,31 @@ local function scanNextMatchInfo()
         end)
     end
 
+    -- Cek model/folder map di dalam Workspace (misal Map / Arena / Ronde di Violence District)
+    if not nextMap then
+        pcall(function()
+            local mapFolder = Workspace:FindFirstChild("Maps", true) or Workspace:FindFirstChild("Map", true)
+            if mapFolder then
+                for _, child in ipairs(mapFolder:GetChildren()) do
+                    if (child:IsA("Model") or child:IsA("Folder")) and isValidMapCandidateName(child.Name) then
+                        nextMap = child.Name
+                        break
+                    end
+                end
+            end
+            if not nextMap then
+                for _, child in ipairs(Workspace:GetChildren()) do
+                    local cLow = child.Name:lower()
+                    if (child:IsA("Model") or child:IsA("Folder")) and (cLow:find("map") or cLow:find("arena") or cLow:find("district") or cLow:find("round")) and isValidMapCandidateName(child.Name) then
+                        nextMap = child.Name
+                        break
+                    end
+                end
+            end
+        end)
+    end
+
+    -- Cek juga GUI teks di PlayerGui yang menampilkan next killer / next map
     pcall(function()
         local pg = LocalPlayer:FindFirstChild("PlayerGui")
         if pg then
@@ -1167,34 +1229,43 @@ local function scanNextMatchInfo()
                     local txt = tostring(lbl.Text)
                     local low = txt:lower()
                     if not nextMap and (low:find("next map") or low:find("map:")) then
-                        nextMap = txt:gsub("^[Nn]ext%s*[Mm]ap%s*:?%s*", ""):gsub("^[Mm]ap%s*:?%s*", "")
+                        local cleaned = txt:gsub("^[Nn]ext%s*[Mm]ap%s*:?%s*", ""):gsub("^[Mm]ap%s*:?%s*", "")
+                        if isValidMapCandidateName(cleaned) then
+                            nextMap = cleaned
+                        end
                     end
                     if not nextKillerUsn and (low:find("next killer") or low:find("killer:")) then
-                        nextKillerUsn = txt:gsub("^[Nn]ext%s*[Kk]iller%s*:?%s*", ""):gsub("^[Kk]iller%s*:?%s*", "")
+                        local cleaned = txt:gsub("^[Nn]ext%s*[Kk]iller%s*:?%s*", ""):gsub("^[Kk]iller%s*:?%s*", "")
+                        local u, d = resolvePlayerFromValue(cleaned)
+                        if u then
+                            nextKillerUsn = u
+                            nextKillerDisplay = d
+                        end
                     end
                 end
             end
         end
     end)
 
-    if nextKillerUsn then
-        for _, plr in ipairs(Players:GetPlayers()) do
-            if plr.Name:lower() == nextKillerUsn:lower() or plr.DisplayName:lower() == nextKillerUsn:lower() then
-                nextKillerUsn = plr.Name
-                nextKillerDisplay = plr.DisplayName
-                if not killerType then
-                    local kAttr = plr:GetAttribute("KillerType") or plr:GetAttribute("Killer") or plr:GetAttribute("SelectedKiller")
-                    if kAttr then killerType = tostring(kAttr) end
+    -- Ambil tipe killer dari player target atau karakter killer di server jika belum terdeteksi
+    if not killerType then
+        pcall(function()
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if (nextKillerUsn and plr.Name:lower() == nextKillerUsn:lower()) or (plr.Team and plr.Team.Name:lower():find("killer")) then
+                    local kAttr = plr:GetAttribute("KillerType") or plr:GetAttribute("Killer") or plr:GetAttribute("SelectedKiller") or plr:GetAttribute("Character")
+                    if kAttr and tostring(kAttr) ~= "" and not tonumber(tostring(kAttr)) then
+                        killerType = tostring(kAttr)
+                        break
+                    end
                 end
-                break
             end
-        end
+        end)
     end
 
     return {
         usn = nextKillerUsn or "Belum Terdeteksi",
         display = nextKillerDisplay,
-        killerType = killerType or "Standar / Belum Terdeteksi",
+        killerType = killerType or "Belum Terdeteksi",
         map = nextMap or "Belum Terdeteksi"
     }
 end
@@ -2151,4 +2222,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.7 loaded!")
+print("woila.hub v4.8 loaded!")
