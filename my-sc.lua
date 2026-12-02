@@ -308,21 +308,21 @@ FloatingStatsText.TextSize = 11
 FloatingStatsText.ZIndex = 11
 
 -- ==========================================
--- 2C. FLOATING NEXT KILLER & NEXT MAP (DRAGGABLE)
+-- 2C. FLOATING NEXT KILLER & NEXT MAP (AKTIF OTOMATIS SAAT GAME MULAI)
 -- ==========================================
-local nextMatchDetectorEnabled = false
+local nextMatchDetectorEnabled = true
 
 local NextMatchFrame = Instance.new("Frame")
 NextMatchFrame.Name = "FloatingNextMatch"
 NextMatchFrame.Parent = ScreenGui
 NextMatchFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 22)
 NextMatchFrame.BackgroundTransparency = 0.16
-NextMatchFrame.Position = UDim2.new(0.70, 0, 0.04, 0)
-NextMatchFrame.Size = UDim2.new(0, 230, 0, 102)
+NextMatchFrame.Position = UDim2.new(0.68, 0, 0.04, 0)
+NextMatchFrame.Size = UDim2.new(0, 250, 0, 114)
 NextMatchFrame.Active = true
 NextMatchFrame.Draggable = true
 NextMatchFrame.ZIndex = 12
-NextMatchFrame.Visible = false
+NextMatchFrame.Visible = true
 
 local NextMatchCorner = Instance.new("UICorner")
 NextMatchCorner.CornerRadius = UDim.new(0, 8)
@@ -352,7 +352,7 @@ NextMatchBody.BackgroundTransparency = 1
 NextMatchBody.Position = UDim2.new(0, 10, 0, 20)
 NextMatchBody.Size = UDim2.new(1, -20, 1, -24)
 NextMatchBody.Font = Enum.Font.GothamSemibold
-NextMatchBody.Text = "Next Killer: Mencari...\nTipe Killer: -\nUSN Killer: -\nNext Map: Mencari..."
+NextMatchBody.Text = "Next Killer: Memindai...\nTipe Killer: Memindai...\nUSN Killer: Memindai...\nNext Map: Memindai...\nFolder/Data: -"
 NextMatchBody.TextColor3 = Color3.fromRGB(235, 235, 245)
 NextMatchBody.TextSize = 10
 NextMatchBody.TextXAlignment = Enum.TextXAlignment.Left
@@ -750,7 +750,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (ANTI-MUTER GEN & PALET), NEXT MATCH DETECTOR (RINGAN & ANTI-LAG) & SHIFT LOCK
+-- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI, NEXT MATCH DETECTOR & SHIFT LOCK
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -986,10 +986,11 @@ createToggle(mainPage, "Skip Animasi (Match / Hook / Hit / Palet / Gen Kill)", f
     end
 end)
 
-createToggle(mainPage, "Deteksi Next Match (Killer & Map)", function(state)
+local _, setNextMatchToggleUI = createToggle(mainPage, "Deteksi Next Match (Killer & Map)", function(state)
     nextMatchDetectorEnabled = state
     NextMatchFrame.Visible = state
 end)
+setNextMatchToggleUI(true, true)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if not gameProcessed and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.P then
@@ -1083,13 +1084,15 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- Scanner Next Match Ringan (Anti-Lag, Cache & Filter Nama Map)
+-- ==========================================
+-- SCANNER STRUKTUR FOLDER & DATA NEXT MATCH (ANTI-LAG & TANPA SALAH BACA AUDIO/PROP)
+-- ==========================================
 local userIdCache = {}
 
 local function resolvePlayerFromValue(rawVal)
     if rawVal == nil then return nil, nil end
     local str = tostring(rawVal)
-    if str == "" or str == "0" or str == "None" or str == "Nil" then return nil, nil end
+    if str == "" or str == "0" or str == "None" or str == "Nil" or str == "nil" then return nil, nil end
 
     local numId = tonumber(str)
     if numId and numId > 10000 then
@@ -1103,7 +1106,7 @@ local function resolvePlayerFromValue(rawVal)
         if userIdCache[intId] then
             return userIdCache[intId].name, userIdCache[intId].display
         end
-        return "ID:" .. tostring(intId) .. " (Luar Server)", nil
+        return "ID:" .. tostring(intId), nil
     end
 
     for _, p in ipairs(Players:GetPlayers()) do
@@ -1115,133 +1118,139 @@ local function resolvePlayerFromValue(rawVal)
     return str, nil
 end
 
-local invalidMapNames = {
+local blockedMapNames = {
     ["workspace"] = true, ["lobby"] = true, ["lobi"] = true, ["none"] = true,
     ["nil"] = true, ["unknown"] = true, ["map"] = true, ["maps"] = true,
     ["hooks"] = true, ["hook"] = true, ["generator"] = true, ["generators"] = true,
     ["pallet"] = true, ["pallets"] = true, ["locker"] = true, ["lockers"] = true,
     ["exit"] = true, ["exits"] = true, ["spawn"] = true, ["spawns"] = true,
-    ["camera"] = true, ["terrain"] = true
+    ["camera"] = true, ["terrain"] = true, ["lighting"] = true, ["replicatedstorage"] = true,
+    ["backgroundsounds"] = true, ["backgroundsound"] = true, ["sounds"] = true, ["sound"] = true,
+    ["music"] = true, ["audio"] = true, ["sfx"] = true, ["effects"] = true, ["effect"] = true
 }
 
 local function isValidMapCandidateName(nameStr)
     if not nameStr or nameStr == "" then return false end
-    local low = nameStr:lower():match("^%s*(.-)%s*$") or ""
-    if low == "" or #low > 40 or invalidMapNames[low] then
+    local trimmed = nameStr:match("^%s*(.-)%s*$") or ""
+    local low = trimmed:lower()
+    if low == "" or #low > 36 or blockedMapNames[low] then
+        return false
+    end
+    if low:find("sound", 1, true) or low:find("audio", 1, true) or low:find("music", 1, true)
+        or low:find("hook", 1, true) or low:find("gen", 1, true) or low:find("pallet", 1, true)
+        or low:find("light", 1, true) or low:find("cam", 1, true) then
         return false
     end
     return true
 end
 
-local function scanValueObjectsShallow(rootObj, state)
+local function inspectContainerTree(rootObj, depthLeft, state)
+    if not rootObj or depthLeft < 0 then return end
+
+    for attrName, attrVal in pairs(rootObj:GetAttributes()) do
+        local aLow = tostring(attrName):lower()
+        local sVal = attrVal ~= nil and tostring(attrVal) or ""
+        if sVal ~= "" and sVal ~= "nil" and sVal ~= "None" then
+            if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killerid") or aLow:find("killername") or aLow == "killer") and not state.usn then
+                local u, d = resolvePlayerFromValue(attrVal)
+                if u then
+                    state.usn = u
+                    state.display = d
+                    state.sourceTag = rootObj.Name .. "." .. tostring(attrName)
+                end
+            elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killerchar") or aLow == "killerrole") and not state.killerType and not tonumber(sVal) then
+                state.killerType = sVal
+            elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow:find("chosenmap") or aLow:find("currentmap") or aLow == "map") and not state.map then
+                if isValidMapCandidateName(sVal) then
+                    state.map = sVal
+                    state.sourceTag = rootObj.Name .. "." .. tostring(attrName)
+                end
+            end
+        end
+    end
+
     for _, obj in ipairs(rootObj:GetChildren()) do
         local n = obj.Name:lower()
 
-        if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("ObjectValue") then
-            local valRaw = nil
+        if (obj:IsA("Folder") or obj:IsA("Configuration") or obj:IsA("Model")) and not state.folderHint then
+            if n:find("map") or n:find("round") or n:find("match") or n:find("killer") or n:find("vote") or n:find("arena") or n:find("district") then
+                if not blockedMapNames[n] then
+                    state.folderHint = obj.Name
+                end
+            end
+        end
+
+        if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("BoolValue") or obj:IsA("ObjectValue") then
+            local raw = nil
             if obj:IsA("ObjectValue") and obj.Value then
-                valRaw = obj.Value.Name
+                raw = obj.Value.Name
             elseif not obj:IsA("ObjectValue") then
-                valRaw = obj.Value
+                raw = obj.Value
             end
 
-            local sVal = valRaw ~= nil and tostring(valRaw) or ""
-            if sVal ~= "" and sVal ~= "None" and sVal ~= "Nil" then
+            local sVal = raw ~= nil and tostring(raw) or ""
+            if sVal ~= "" and sVal ~= "None" and sVal ~= "Nil" and sVal ~= "nil" then
                 if (n:find("nextkiller") or n:find("upcomingkiller") or n:find("chosenkiller") or n:find("selectedkiller") or n:find("killeruser") or n:find("killerid") or n:find("killername") or n == "killer") and not state.usn then
-                    local u, d = resolvePlayerFromValue(valRaw)
+                    local u, d = resolvePlayerFromValue(raw)
                     if u then
                         state.usn = u
                         state.display = d
+                        state.sourceTag = rootObj.Name .. "/" .. obj.Name
                     end
                 elseif (n:find("killertype") or n:find("killerclass") or n:find("killerrole") or n:find("murderertype") or n:find("killerchar")) and not state.killerType and not tonumber(sVal) then
                     state.killerType = sVal
                 elseif (n:find("nextmap") or n:find("upcomingmap") or n:find("selectedmap") or n:find("chosenmap") or n:find("votemap") or n:find("currentmap") or n == "map" or n == "selected_map") and not state.map then
                     if isValidMapCandidateName(sVal) then
                         state.map = sVal
+                        state.sourceTag = rootObj.Name .. "/" .. obj.Name
                     end
                 end
             end
         end
 
-        for attrName, attrVal in pairs(obj:GetAttributes()) do
-            local aLow = tostring(attrName):lower()
-            local sVal = tostring(attrVal)
-            if sVal ~= "" and sVal ~= "nil" and sVal ~= "None" then
-                if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killerid") or aLow:find("killername") or aLow == "killer") and not state.usn then
-                    local u, d = resolvePlayerFromValue(attrVal)
-                    if u then
-                        state.usn = u
-                        state.display = d
-                    end
-                elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killerchar")) and not state.killerType and not tonumber(sVal) then
-                    state.killerType = sVal
-                elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow:find("currentmap") or aLow == "map") and not state.map then
-                    if isValidMapCandidateName(sVal) then
-                        state.map = sVal
-                    end
-                end
-            end
-        end
-
-        if #obj:GetChildren() > 0 then
-            for _, sub in ipairs(obj:GetChildren()) do
-                local sn = sub.Name:lower()
-                if sub:IsA("StringValue") or sub:IsA("IntValue") or sub:IsA("NumberValue") or sub:IsA("ObjectValue") then
-                    local raw = sub:IsA("ObjectValue") and (sub.Value and sub.Value.Name) or sub.Value
-                    local sv = raw ~= nil and tostring(raw) or ""
-                    if sv ~= "" and sv ~= "None" and sv ~= "Nil" then
-                        if (sn:find("nextkiller") or sn:find("upcomingkiller") or sn:find("killerid") or sn:find("killername") or sn == "killer") and not state.usn then
-                            local u, d = resolvePlayerFromValue(raw)
-                            if u then
-                                state.usn = u
-                                state.display = d
-                            end
-                        elseif (sn:find("killertype") or sn:find("killerclass") or sn:find("killerrole")) and not state.killerType and not tonumber(sv) then
-                            state.killerType = sv
-                        elseif (sn:find("nextmap") or sn:find("upcomingmap") or sn:find("selectedmap") or sn:find("currentmap") or sn == "map") and not state.map then
-                            if isValidMapCandidateName(sv) then
-                                state.map = sv
-                            end
-                        end
-                    end
-                end
+        if depthLeft > 0 and (#obj:GetChildren() > 0 or next(obj:GetAttributes()) ~= nil) then
+            local objLow = obj.Name:lower()
+            if not blockedMapNames[objLow] and not objLow:find("sound", 1, true) and not objLow:find("audio", 1, true) then
+                inspectContainerTree(obj, depthLeft - 1, state)
             end
         end
     end
 end
 
-local function scanNextMatchInfoLight()
+local function scanViolenceDistrictMatch()
     local state = {
         usn = nil,
         display = nil,
         killerType = nil,
-        map = nil
+        map = nil,
+        folderHint = nil,
+        sourceTag = nil
     }
 
     pcall(function()
-        scanValueObjectsShallow(ReplicatedStorage, state)
+        inspectContainerTree(ReplicatedStorage, 2, state)
     end)
 
     for _, plr in ipairs(Players:GetPlayers()) do
         pcall(function()
-            scanValueObjectsShallow(plr, state)
+            inspectContainerTree(plr, 2, state)
         end)
-        if state.usn and state.killerType and state.map then
-            break
-        end
     end
 
-    if not state.map then
-        pcall(function()
-            for _, child in ipairs(Workspace:GetChildren()) do
-                local cLow = child.Name:lower()
-                if (child:IsA("Model") or child:IsA("Folder")) and (cLow:find("district") or cLow:find("arena") or cLow:find("round") or cLow:find("stage")) and isValidMapCandidateName(child.Name) then
-                    state.map = child.Name
-                    break
+    pcall(function()
+        for _, child in ipairs(Workspace:GetChildren()) do
+            local cLow = child.Name:lower()
+            if not blockedMapNames[cLow] and not cLow:find("sound", 1, true) and not cLow:find("audio", 1, true) then
+                if (child:IsA("Model") or child:IsA("Folder")) and (cLow:find("map") or cLow:find("district") or cLow:find("arena") or cLow:find("round") or cLow:find("stage")) then
+                    if isValidMapCandidateName(child.Name) and not state.map then
+                        state.map = child.Name
+                        state.sourceTag = "Workspace/" .. child.Name
+                    end
                 end
+                inspectContainerTree(child, 1, state)
             end
-        end)
-    end
+        end
+    end)
 
     if not state.killerType then
         pcall(function()
@@ -1257,29 +1266,37 @@ local function scanNextMatchInfoLight()
         end)
     end
 
-    return {
-        usn = state.usn or "Belum Terdeteksi",
-        display = state.display,
-        killerType = state.killerType or "Belum Terdeteksi",
-        map = state.map or "Belum Terdeteksi"
-    }
+    return state
 end
 
+local function refreshNextMatchDisplay()
+    if not nextMatchDetectorEnabled then return end
+    pcall(function()
+        local info = scanViolenceDistrictMatch()
+        local nextKillerText = info.usn or "Belum Terdeteksi (Server)"
+        local usnText = info.usn and (info.display and (info.usn .. " (" .. info.display .. ")") or info.usn) or "Belum Terdeteksi (Server)"
+        local killerTypeText = info.killerType or "Belum Terdeteksi"
+        local nextMapText = info.map or "Belum Terdeteksi (Server)"
+        local folderInfoText = info.sourceTag or info.folderHint or "Tidak Ada Folder Map"
+
+        NextMatchBody.Text = string.format(
+            "Next Killer: %s\nTipe Killer: %s\nUSN Killer: %s\nNext Map: %s\nFolder/Data: %s",
+            nextKillerText,
+            killerTypeText,
+            usnText,
+            nextMapText,
+            folderInfoText
+        )
+    end)
+end
+
+-- Jalankan segera saat game mulai tanpa menunggu klik
 task.spawn(function()
+    refreshNextMatchDisplay()
     while true do
         if nextMatchDetectorEnabled then
-            pcall(function()
-                local info = scanNextMatchInfoLight()
-                local usnFormatted = info.display and (info.usn .. " (" .. info.display .. ")") or info.usn
-                NextMatchBody.Text = string.format(
-                    "Next Killer: %s\nTipe Killer: %s\nUSN Killer: %s\nNext Map: %s",
-                    info.usn,
-                    info.killerType,
-                    usnFormatted,
-                    info.map
-                )
-            end)
-            task.wait(4)
+            refreshNextMatchDisplay()
+            task.wait(2.5)
         else
             task.wait(1)
         end
@@ -2219,4 +2236,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.9 loaded!")
+print("woila.hub v5.0 loaded!")
