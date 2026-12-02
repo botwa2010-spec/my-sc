@@ -739,7 +739,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (AWAL MATCH / HOOK / HIT / PALET / HANCURIN GEN KILLER), NEXT MATCH DETECTOR & SHIFT LOCK
+-- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (ANTI-MUTER PALET & HANCUR GEN KILLER), NEXT MATCH DETECTOR & SHIFT LOCK
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -763,12 +763,6 @@ local function clearFlyObjects(char)
     end
 end
 
--- Target aksi yang di-skip & dilepas lock geraknya:
--- 1) Awal match / intro map
--- 2) Menghook survivor (killer)
--- 3) Menghit survivor (killer)
--- 4) Menghancurkan palet (killer)
--- 5) Menghancurkan / menendang generator (killer)
 local allowedSkipKeywords = {
     -- Awal match / intro
     "intro", "cutscene", "cam", "camera", "mapintro", "roundstart", "matchstart", "spawn", "entrance", "showcase", "reveal",
@@ -777,12 +771,11 @@ local allowedSkipKeywords = {
     -- Menghit survivor
     "hit", "attack", "slash", "swing", "strike", "lunge", "basicattack",
     -- Menghancurkan palet
-    "pallet", "breakpallet", "smashpallet", "kickpallet", "destroypallet",
+    "pallet", "breakpallet", "smashpallet", "kickpallet", "destroypallet", "stomp",
     -- Menghancurkan / menendang generator (killer)
-    "kickgen", "breakgen", "smashgen", "damagegen", "regressgen", "kickgenerator", "breakgenerator", "smashgenerator", "damagegenerator", "regress"
+    "kickgen", "breakgen", "smashgen", "damagegen", "regressgen", "kickgenerator", "breakgenerator", "smashgenerator", "damagegenerator", "regress", "genbreak", "gensmash", "genkick"
 }
 
--- Kecualikan repair / fix generator milik survivor agar animasi perbaiki gen survivor tidak tersentuh
 local excludedKeywords = {
     "repair", "fix", "heal", "vault", "window", "locker", "chest", "totem", "gate", "exit", "walk", "run", "sprint", "idle"
 }
@@ -804,28 +797,16 @@ local function isOnlyTargetActionTrack(track)
     if matchesAnyKeyword(tName, excludedKeywords) or matchesAnyKeyword(aName, excludedKeywords) then
         return false
     end
-    return matchesAnyKeyword(tName, allowedSkipKeywords) or matchesAnyKeyword(aName, allowedSkipKeywords)
-end
-
-local function hasActiveTargetAction(humanoid)
-    if not humanoid then return false end
-    local ok, found = pcall(function()
-        for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
-            if isOnlyTargetActionTrack(track) then
-                return true
-            end
-        end
-        local animator = humanoid:FindFirstChildOfClass("Animator")
-        if animator then
-            for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-                if isOnlyTargetActionTrack(track) then
-                    return true
-                end
-            end
-        end
-        return false
-    end)
-    return ok and found or false
+    if matchesAnyKeyword(tName, allowedSkipKeywords) or matchesAnyKeyword(aName, allowedSkipKeywords) then
+        return true
+    end
+    -- Deteksi kombinasi kata aksi merusak + gen/palet
+    local combined = (tName .. " " .. aName):lower()
+    if (combined:find("break", 1, true) or combined:find("kick", 1, true) or combined:find("smash", 1, true) or combined:find("destroy", 1, true))
+        and (combined:find("gen", 1, true) or combined:find("pallet", 1, true) or combined:find("hook", 1, true)) then
+        return true
+    end
+    return false
 end
 
 local function skipTargetActionTracksInAnimator(animator)
@@ -838,7 +819,7 @@ local function skipTargetActionTracksInAnimator(animator)
                 if track.Length > 0 then
                     track.TimePosition = track.Length
                 end
-                track:AdjustSpeed(25)
+                track:AdjustSpeed(30)
                 track:Stop(0)
             end)
         end
@@ -846,8 +827,8 @@ local function skipTargetActionTracksInAnimator(animator)
     return skippedAny
 end
 
--- Lepaskan hambatan gerak/anchor lokal tanpa memaksa CFrame (agar tidak berputar saat hancurin palet & tidak ditarik ke titik awal)
-local function releaseMovementLocksWithoutPulling(char, humanoid)
+-- Hentikan putaran liar / body mover asing saat menghancurkan palet atau gen tanpa memaksa posisi CFrame
+local function stopSpinAndReleaseLocks(char, humanoid)
     pcall(function()
         local cam = Workspace.CurrentCamera
         if cam and cam.CameraType ~= Enum.CameraType.Custom then
@@ -857,6 +838,42 @@ local function releaseMovementLocksWithoutPulling(char, humanoid)
             end
         end
     end)
+
+    if char then
+        pcall(function()
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root then
+                if root.Anchored then
+                    root.Anchored = false
+                end
+                root.AssemblyAngularVelocity = Vector3.zero
+                for _, obj in ipairs(root:GetChildren()) do
+                    if obj.Name ~= "WoilaFlyGyro" and obj.Name ~= "WoilaFlyVel" then
+                        if obj:IsA("BodyAngularVelocity") or obj:IsA("AngularVelocity") or obj:IsA("AlignOrientation") or obj:IsA("Torque") then
+                            obj:Destroy()
+                        end
+                    end
+                end
+            end
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    if part.Anchored then
+                        part.Anchored = false
+                    end
+                    part.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+            for _, valName in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned", "ActionLock", "Busy", "Hooking", "Breaking", "Kicking" }) do
+                if char:GetAttribute(valName) == true then
+                    char:SetAttribute(valName, false)
+                end
+                local bVal = char:FindFirstChild(valName, true)
+                if bVal and bVal:IsA("BoolValue") and bVal.Value == true then
+                    bVal.Value = false
+                end
+            end
+        end)
+    end
 
     if humanoid then
         pcall(function()
@@ -870,29 +887,6 @@ local function releaseMovementLocksWithoutPulling(char, humanoid)
             local st = humanoid:GetState()
             if st == Enum.HumanoidStateType.PlatformStand or st == Enum.HumanoidStateType.Seated or st == Enum.HumanoidStateType.None then
                 humanoid:ChangeState(Enum.HumanoidStateType.Running)
-            end
-        end)
-    end
-
-    if char then
-        pcall(function()
-            local root = char:FindFirstChild("HumanoidRootPart")
-            if root and root.Anchored then
-                root.Anchored = false
-            end
-            for _, part in ipairs(char:GetDescendants()) do
-                if part:IsA("BasePart") and part.Anchored then
-                    part.Anchored = false
-                end
-            end
-            for _, valName in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned", "ActionLock", "Busy", "Hooking", "Breaking", "Kicking" }) do
-                if char:GetAttribute(valName) == true then
-                    char:SetAttribute(valName, false)
-                end
-                local bVal = char:FindFirstChild(valName, true)
-                if bVal and bVal:IsA("BoolValue") and bVal.Value == true then
-                    bVal.Value = false
-                end
             end
         end)
     end
@@ -931,7 +925,7 @@ local function applySkipTargetActions(char, humanoid)
                     if track.Length > 0 then
                         track.TimePosition = track.Length
                     end
-                    track:AdjustSpeed(25)
+                    track:AdjustSpeed(30)
                     track:Stop(0)
                 end
             end
@@ -943,13 +937,23 @@ local function applySkipTargetActions(char, humanoid)
         end
     end)
 
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local hasSpin = false
+    if root then
+        pcall(function()
+            if root.AssemblyAngularVelocity.Magnitude > 1.5 then
+                hasSpin = true
+            end
+        end)
+    end
+
     local camScriptable = false
     pcall(function()
         camScriptable = (Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable)
     end)
 
-    if skipped or camScriptable or (humanoid and (humanoid.WalkSpeed <= 2 or humanoid.PlatformStand or not humanoid.AutoRotate)) then
-        releaseMovementLocksWithoutPulling(char, humanoid)
+    if skipped or hasSpin or camScriptable or (humanoid and (humanoid.WalkSpeed <= 2 or humanoid.PlatformStand or not humanoid.AutoRotate)) then
+        stopSpinAndReleaseLocks(char, humanoid)
     end
 end
 
@@ -2147,4 +2151,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.6 loaded!")
+print("woila.hub v4.7 loaded!")
