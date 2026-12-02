@@ -73,7 +73,6 @@ end
 
 attachGui(ScreenGui)
 
--- Logo bundar melayang murni tanpa warna tepi/background tambahan
 local ToggleButton = Instance.new("ImageButton")
 ToggleButton.Name = "FloatingLogo"
 ToggleButton.Parent = ScreenGui
@@ -133,7 +132,6 @@ local HeaderLogoCorner = Instance.new("UICorner")
 HeaderLogoCorner.CornerRadius = UDim.new(1, 0)
 HeaderLogoCorner.Parent = HeaderLogo
 
--- Teks woila.hub dengan gaya font lukisan/artistik + rainbow berganti warna
 local TitleLabel = Instance.new("TextLabel")
 TitleLabel.Parent = TopBar
 TitleLabel.BackgroundTransparency = 1
@@ -741,7 +739,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (KARAKTER LANGSUNG JALAN), NEXT MATCH DETECTOR & SHIFT LOCK
+-- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI (AWAL MATCH / HOOK / HIT / PALET / HANCURIN GEN KILLER), NEXT MATCH DETECTOR & SHIFT LOCK
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -765,15 +763,28 @@ local function clearFlyObjects(char)
     end
 end
 
+-- Target aksi yang di-skip & dilepas lock geraknya:
+-- 1) Awal match / intro map
+-- 2) Menghook survivor (killer)
+-- 3) Menghit survivor (killer)
+-- 4) Menghancurkan palet (killer)
+-- 5) Menghancurkan / menendang generator (killer)
 local allowedSkipKeywords = {
+    -- Awal match / intro
     "intro", "cutscene", "cam", "camera", "mapintro", "roundstart", "matchstart", "spawn", "entrance", "showcase", "reveal",
-    "hook", "hang",
-    "hit", "attack", "slash", "swing", "strike", "lunge",
-    "pallet", "breakpallet", "smashpallet", "kickpallet", "destroy"
+    -- Menghook survivor
+    "hook", "hang", "putonhook", "hookingsurvivor",
+    -- Menghit survivor
+    "hit", "attack", "slash", "swing", "strike", "lunge", "basicattack",
+    -- Menghancurkan palet
+    "pallet", "breakpallet", "smashpallet", "kickpallet", "destroypallet",
+    -- Menghancurkan / menendang generator (killer)
+    "kickgen", "breakgen", "smashgen", "damagegen", "regressgen", "kickgenerator", "breakgenerator", "smashgenerator", "damagegenerator", "regress"
 }
 
+-- Kecualikan repair / fix generator milik survivor agar animasi perbaiki gen survivor tidak tersentuh
 local excludedKeywords = {
-    "gen", "generator", "repair", "fix", "heal", "vault", "window", "locker", "chest", "totem", "gate", "exit", "walk", "run", "sprint", "idle"
+    "repair", "fix", "heal", "vault", "window", "locker", "chest", "totem", "gate", "exit", "walk", "run", "sprint", "idle"
 }
 
 local function matchesAnyKeyword(str, list)
@@ -796,58 +807,65 @@ local function isOnlyTargetActionTrack(track)
     return matchesAnyKeyword(tName, allowedSkipKeywords) or matchesAnyKeyword(aName, allowedSkipKeywords)
 end
 
+local function hasActiveTargetAction(humanoid)
+    if not humanoid then return false end
+    local ok, found = pcall(function()
+        for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
+            if isOnlyTargetActionTrack(track) then
+                return true
+            end
+        end
+        local animator = humanoid:FindFirstChildOfClass("Animator")
+        if animator then
+            for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+                if isOnlyTargetActionTrack(track) then
+                    return true
+                end
+            end
+        end
+        return false
+    end)
+    return ok and found or false
+end
+
 local function skipTargetActionTracksInAnimator(animator)
-    if not animator then return end
+    if not animator then return false end
+    local skippedAny = false
     for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
         if isOnlyTargetActionTrack(track) then
+            skippedAny = true
             pcall(function()
                 if track.Length > 0 then
                     track.TimePosition = track.Length
                 end
-                track:AdjustSpeed(10)
+                track:AdjustSpeed(25)
                 track:Stop(0)
             end)
         end
     end
+    return skippedAny
 end
 
--- Paksa kamera kembali ke karakter & hidupkan gerak karakter langsung (bukan kamera yang jalan)
-local function forceCharacterControlAndSkipIntro(char, humanoid)
+-- Lepaskan hambatan gerak/anchor lokal tanpa memaksa CFrame (agar tidak berputar saat hancurin palet & tidak ditarik ke titik awal)
+local function releaseMovementLocksWithoutPulling(char, humanoid)
     pcall(function()
         local cam = Workspace.CurrentCamera
-        if cam then
-            if cam.CameraType ~= Enum.CameraType.Custom then
-                cam.CameraType = Enum.CameraType.Custom
-            end
-            if humanoid and cam.CameraSubject ~= humanoid then
+        if cam and cam.CameraType ~= Enum.CameraType.Custom then
+            cam.CameraType = Enum.CameraType.Custom
+            if humanoid then
                 cam.CameraSubject = humanoid
-            end
-        end
-    end)
-
-    pcall(function()
-        local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
-        if playerGui then
-            for _, gui in ipairs(playerGui:GetDescendants()) do
-                if gui:IsA("ScreenGui") and gui ~= ScreenGui and gui.Name ~= "FloatingFpsPing" and gui.Name ~= "FloatingNextMatch" then
-                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition", "showcase", "reveal" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
-                        gui.Enabled = false
-                    end
-                elseif gui:IsA("Frame") and gui.Visible then
-                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition", "showcase", "reveal" }) and not matchesAnyKeyword(gui.Name, { "gen", "generator" }) then
-                        gui.Visible = false
-                    end
-                end
             end
         end
     end)
 
     if humanoid then
         pcall(function()
+            humanoid.AutoRotate = true
             if humanoid.PlatformStand then humanoid.PlatformStand = false end
             if humanoid.Sit then humanoid.Sit = false end
-            if not speedEnabled and humanoid.WalkSpeed < 16 then
-                humanoid.WalkSpeed = 16
+            local desiredSpeed = speedEnabled and (safeCapEnabled and math.min(moveSpeed, 30) or moveSpeed) or 16
+            if humanoid.WalkSpeed < desiredSpeed then
+                humanoid.WalkSpeed = desiredSpeed
             end
             local st = humanoid:GetState()
             if st == Enum.HumanoidStateType.PlatformStand or st == Enum.HumanoidStateType.Seated or st == Enum.HumanoidStateType.None then
@@ -858,7 +876,16 @@ local function forceCharacterControlAndSkipIntro(char, humanoid)
 
     if char then
         pcall(function()
-            for _, valName in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned" }) do
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root and root.Anchored then
+                root.Anchored = false
+            end
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") and part.Anchored then
+                    part.Anchored = false
+                end
+            end
+            for _, valName in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned", "ActionLock", "Busy", "Hooking", "Breaking", "Kicking" }) do
                 if char:GetAttribute(valName) == true then
                     char:SetAttribute(valName, false)
                 end
@@ -871,41 +898,68 @@ local function forceCharacterControlAndSkipIntro(char, humanoid)
     end
 end
 
-local function applySkipFourTargets(char, humanoid)
+local function applySkipTargetActions(char, humanoid)
     if not skipAnimEnabled or not char then return end
-    forceCharacterControlAndSkipIntro(char, humanoid)
 
+    pcall(function()
+        local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+        if playerGui then
+            for _, gui in ipairs(playerGui:GetDescendants()) do
+                if gui:IsA("ScreenGui") and gui ~= ScreenGui and gui.Name ~= "FloatingFpsPing" and gui.Name ~= "FloatingNextMatch" then
+                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition", "showcase", "reveal" }) then
+                        gui.Enabled = false
+                    end
+                elseif gui:IsA("Frame") and gui.Visible then
+                    if matchesAnyKeyword(gui.Name, { "intro", "cutscene", "mapintro", "roundstart", "transition", "showcase", "reveal" }) then
+                        gui.Visible = false
+                    end
+                end
+            end
+        end
+    end)
+
+    local skipped = false
     pcall(function()
         if humanoid then
             local animator = humanoid:FindFirstChildOfClass("Animator")
-            if animator then
-                skipTargetActionTracksInAnimator(animator)
+            if animator and skipTargetActionTracksInAnimator(animator) then
+                skipped = true
             end
             for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
                 if isOnlyTargetActionTrack(track) then
+                    skipped = true
                     if track.Length > 0 then
                         track.TimePosition = track.Length
                     end
-                    track:AdjustSpeed(10)
+                    track:AdjustSpeed(25)
                     track:Stop(0)
                 end
             end
         end
         for _, obj in ipairs(char:GetDescendants()) do
-            if obj:IsA("Animator") then
-                skipTargetActionTracksInAnimator(obj)
+            if obj:IsA("Animator") and skipTargetActionTracksInAnimator(obj) then
+                skipped = true
             end
         end
     end)
+
+    local camScriptable = false
+    pcall(function()
+        camScriptable = (Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable)
+    end)
+
+    if skipped or camScriptable or (humanoid and (humanoid.WalkSpeed <= 2 or humanoid.PlatformStand or not humanoid.AutoRotate)) then
+        releaseMovementLocksWithoutPulling(char, humanoid)
+    end
 end
 
 LocalPlayer.CharacterAdded:Connect(function(newChar)
     if skipAnimEnabled then
         task.spawn(function()
             local hum = newChar:WaitForChild("Humanoid", 5)
-            for _ = 1, 15 do
+            for _ = 1, 20 do
                 if not skipAnimEnabled then break end
-                applySkipFourTargets(newChar, hum)
+                applySkipTargetActions(newChar, hum)
                 task.wait(0.1)
             end
         end)
@@ -939,11 +993,11 @@ createToggle(mainPage, "Safe Cap (Rem Kecepatan)", function(state)
     safeCapEnabled = state
 end)
 
-createToggle(mainPage, "Skip Animasi (Intro / Hook / Hit / Palet)", function(state)
+createToggle(mainPage, "Skip Animasi (Match / Hook / Hit / Palet / Gen Kill)", function(state)
     skipAnimEnabled = state
     if state then
         local char = LocalPlayer.Character
-        applySkipFourTargets(char, char and char:FindFirstChildOfClass("Humanoid"))
+        applySkipTargetActions(char, char and char:FindFirstChildOfClass("Humanoid"))
     end
 end)
 
@@ -1006,7 +1060,7 @@ RunService.RenderStepped:Connect(function()
     local humanoid = char and char:FindFirstChildOfClass("Humanoid")
 
     if skipAnimEnabled then
-        applySkipFourTargets(char, humanoid)
+        applySkipTargetActions(char, humanoid)
     end
 
     if speedEnabled and humanoid then
@@ -1101,7 +1155,6 @@ local function scanNextMatchInfo()
         end)
     end
 
-    -- Cek juga GUI teks di PlayerGui yang menampilkan next killer / next map
     pcall(function()
         local pg = LocalPlayer:FindFirstChild("PlayerGui")
         if pg then
@@ -1120,7 +1173,6 @@ local function scanNextMatchInfo()
         end
     end)
 
-    -- Cocokkan USN jika cocok dengan player di server untuk mendapatkan DisplayName & tipe killer jika ada
     if nextKillerUsn then
         for _, plr in ipairs(Players:GetPlayers()) do
             if plr.Name:lower() == nextKillerUsn:lower() or plr.DisplayName:lower() == nextKillerUsn:lower() then
@@ -1270,7 +1322,6 @@ local function sanitizeInjuryAndFallState(char, root, hum)
             end
             if hum.PlatformStand then hum.PlatformStand = false end
             if hum.Sit then hum.Sit = false end
-            -- Nonaktifkan lompat & sembunyikan tombol loncat saat God Mode aktif
             hum.JumpPower = 0
             hum.JumpHeight = 0
             hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
@@ -2096,4 +2147,4 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v4.5 loaded!")
+print("woila.hub v4.6 loaded!")
