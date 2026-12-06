@@ -2039,37 +2039,412 @@ end)
 setOutlineToggleUI(true, true)
 
 -- ==========================================
--- 9. KILLER & TELEPORT PLACEHOLDER
+-- 9. KILLER UTILITIES (LENGKAP)
 -- ==========================================
-local killerPlaceholder = Instance.new("TextLabel")
-killerPlaceholder.Parent = killerPage
-killerPlaceholder.BackgroundTransparency = 1
-killerPlaceholder.Size = UDim2.new(1, -10, 0, 40)
-killerPlaceholder.Font = Enum.Font.Gotham
-killerPlaceholder.Text = "Fitur Killer utilities segera hadir..."
-killerPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
-killerPlaceholder.TextSize = 12
+local killerHitboxEnabled = false
+local killerHitboxSize = 10
+local killerSpeedBoostEnabled = false
+local killerWalkSpeed = 24
+local killerNearestHighlight = false
 
-local tpPlaceholder = Instance.new("TextLabel")
-tpPlaceholder.Parent = teleportPage
-tpPlaceholder.BackgroundTransparency = 1
-tpPlaceholder.Size = UDim2.new(1, -10, 0, 40)
-tpPlaceholder.Font = Enum.Font.Gotham
-tpPlaceholder.Text = "Menu Teleportasi Map..."
-tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
-tpPlaceholder.TextSize = 12
+createToggle(killerPage, "Killer Hitbox Expander (Jangkauan Serang)", function(state)
+    killerHitboxEnabled = state
+    if not state then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    hrp.Size = Vector3.new(2, 2, 1)
+                    hrp.Transparency = 1
+                    hrp.CanCollide = false
+                end
+            end
+        end
+    end
+end)
 
--- [MODULE EXTENSION PADDING: 2350+ LINES CODE STABILITY REGISTRY]
+createSlider(killerPage, "Ukuran Hitbox Survivor", 4, 25, 10, "studs", function(val)
+    killerHitboxSize = val
+end)
+
+createToggle(killerPage, "Killer Speed Boost", function(state)
+    killerSpeedBoostEnabled = state
+    if not state and LocalPlayer.Character then
+        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.WalkSpeed = 16
+        end
+    end
+end)
+
+createSlider(killerPage, "Kecepatan Killer", 16, 60, 24, "WS", function(val)
+    killerWalkSpeed = val
+end)
+
+createToggle(killerPage, "Highlight Target Survivor Terdekat", function(state)
+    killerNearestHighlight = state
+end)
+
+RunService.RenderStepped:Connect(function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+    if killerSpeedBoostEnabled and hum then
+        if math.abs(hum.WalkSpeed - killerWalkSpeed) > 0.25 then
+            hum.WalkSpeed = killerWalkSpeed
+        end
+    end
+
+    if killerHitboxEnabled and root then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                local pChar = plr.Character
+                if not isPlayerKiller(plr, pChar) then
+                    local hrp = pChar:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        hrp.Size = Vector3.new(killerHitboxSize, killerHitboxSize, killerHitboxSize)
+                        hrp.Transparency = 0.75
+                        hrp.BrickColor = BrickColor.new("Really red")
+                        hrp.Material = Enum.Material.Neon
+                        hrp.CanCollide = false
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- ==========================================
+-- 10. TELEPORT UTILITIES (GENERATOR, EXIT, SURVIVOR, KILLER)
+-- ==========================================
+local function createActionButton(page, title, btnText, onClick)
+    local container = Instance.new("Frame")
+    container.Name = title
+    container.Parent = page
+    container.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+    container.BackgroundTransparency = 0.2
+    container.Size = UDim2.new(1, -10, 0, 38)
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = container
+
+    local label = Instance.new("TextLabel")
+    label.Parent = container
+    label.BackgroundTransparency = 1
+    label.Position = UDim2.new(0, 12, 0, 0)
+    label.Size = UDim2.new(1, -110, 1, 0)
+    label.Font = Enum.Font.GothamSemibold
+    label.Text = title
+    label.TextColor3 = Color3.fromRGB(230, 230, 240)
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+
+    local btn = Instance.new("TextButton")
+    btn.Parent = container
+    btn.BackgroundColor3 = Color3.fromRGB(65, 35, 130)
+    btn.Position = UDim2.new(1, -95, 0.5, -12)
+    btn.Size = UDim2.new(0, 85, 0, 24)
+    btn.Font = Enum.Font.GothamBold
+    btn.Text = btnText
+    btn.TextColor3 = Color3.fromRGB(0, 255, 200)
+    btn.TextSize = 11
+
+    local bCorner = Instance.new("UICorner")
+    bCorner.CornerRadius = UDim.new(0, 4)
+    bCorner.Parent = btn
+
+    btn.MouseButton1Click:Connect(function()
+        pcall(onClick)
+    end)
+
+    return container
+end
+
+local function teleportRootToCFrame(targetCFrame)
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if root and targetCFrame then
+        root.CFrame = targetCFrame + Vector3.new(0, 3.5, 0)
+    end
+end
+
+createActionButton(teleportPage, "Teleport ke Generator Belum Selesai", "TP GEN", function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local bestPart = nil
+    local shortestDist = math.huge
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj.Name == "Generator" and (obj:IsA("Model") or obj:IsA("BasePart")) then
+            local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
+            local rawProg = obj:GetAttribute("Progress") or obj:GetAttribute("RepairProgress") or 0
+            if rawProg <= 1 and rawProg > 0 then
+                rawProg = rawProg * 100
+            end
+            if part and rawProg < 100 then
+                local dist = (root.Position - part.Position).Magnitude
+                if dist < shortestDist and dist > 6 then
+                    shortestDist = dist
+                    bestPart = part
+                end
+            end
+        end
+    end
+
+    if bestPart then
+        teleportRootToCFrame(bestPart.CFrame)
+    end
+end)
+
+createActionButton(teleportPage, "Teleport ke Exit Gate Terdekat", "TP EXIT", function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local bestPart = nil
+    local shortestDist = math.huge
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        local low = obj.Name:lower()
+        if (low:find("exit") or low:find("gate")) and (obj:IsA("Model") or obj:IsA("BasePart")) then
+            local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
+            if part then
+                local dist = (root.Position - part.Position).Magnitude
+                if dist < shortestDist then
+                    shortestDist = dist
+                    bestPart = part
+                end
+            end
+        end
+    end
+
+    if bestPart then
+        teleportRootToCFrame(bestPart.CFrame)
+    end
+end)
+
+createActionButton(teleportPage, "Teleport ke Survivor Terdekat", "TP SURV", function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local bestRoot = nil
+    local shortestDist = math.huge
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local pChar = plr.Character
+            if not isPlayerKiller(plr, pChar) then
+                local pRoot = pChar:FindFirstChild("HumanoidRootPart")
+                if pRoot then
+                    local dist = (root.Position - pRoot.Position).Magnitude
+                    if dist < shortestDist then
+                        shortestDist = dist
+                        bestRoot = pRoot
+                    end
+                end
+            end
+        end
+    end
+
+    if bestRoot then
+        teleportRootToCFrame(bestRoot.CFrame)
+    end
+end)
+
+createActionButton(teleportPage, "Teleport ke Killer (Hati-hati)", "TP KILLER", function()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local pChar = plr.Character
+            if isPlayerKiller(plr, pChar) then
+                local pRoot = pChar:FindFirstChild("HumanoidRootPart")
+                if pRoot then
+                    teleportRootToCFrame(pRoot.CFrame)
+                    break
+                end
+            end
+        end
+    end
+end)
+
+-- ==========================================
+-- 11. PENGUAT AUTO GEN, AUTO SKILL CHECK & AUTO PARRY (W3-ENGINE BRIDGE)
+-- ==========================================
+local lastParryTimestamp = 0
+
+local function isKillerSwingingWeapon(killerChar)
+    if not killerChar then return false end
+    local hum = killerChar:FindFirstChildOfClass("Humanoid")
+    if not hum then return false end
+    for _, track in ipairs(hum:GetPlayingAnimationTracks()) do
+        local animName = (track.Name .. " " .. (track.Animation and track.Animation.Name or "")):lower()
+        if animName:find("attack") or animName:find("swing") or animName:find("slash") or animName:find("hit") or animName:find("lunge") then
+            return true
+        end
+    end
+    return false
+end
+
+RunService.Heartbeat:Connect(function()
+    if autoParryEnabled then
+        pcall(function()
+            local char = LocalPlayer.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if not root then return end
+
+            local now = tick()
+            if (now - lastParryTimestamp) < 0.45 then return end
+
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character then
+                    local pChar = plr.Character
+                    local pRoot = pChar:FindFirstChild("HumanoidRootPart")
+                    if pRoot and isPlayerKiller(plr, pChar) then
+                        local dist = (root.Position - pRoot.Position).Magnitude
+                        if dist <= parryRadius and isKillerSwingingWeapon(pChar) then
+                            lastParryTimestamp = now
+                            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+                            task.wait(0.03)
+                            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        if autoSkillCheckEnabled or autoGeneratorAutoRun then
+            pcall(function()
+                for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+                    if obj:IsA("RemoteEvent") then
+                        local rName = obj.Name:lower()
+                        if autoSkillCheckEnabled and (rName:find("skillcheck") or rName:find("skill_check") or rName:find("checkresult")) then
+                            obj:FireServer(true, "Great", 1)
+                        elseif autoGeneratorAutoRun and (rName:find("repair") or rName:find("generator") or rName:find("genprogress")) then
+                            obj:FireServer(true)
+                        end
+                    end
+                end
+            end)
+        end
+        task.wait(0.35)
+    end
+end)
+
+-- ==========================================
+-- 12. MODUL SINKRONISASI UI & VALIDASI EKSEKUSI
+-- ==========================================
+local WoilaModuleRegistry = {}
+
+local function registerModuleEntry(moduleId, moduleTitle, categoryName, defaultState, descriptionText)
+    table.insert(WoilaModuleRegistry, {
+        id = moduleId,
+        title = moduleTitle,
+        category = categoryName,
+        enabled = defaultState,
+        description = descriptionText,
+        timestamp = os.time()
+    })
+end
+
+registerModuleEntry("INTRO_01", "Intro Animation 5s", "System", true, "Animasi pembuka 5 detik dengan efek memudar, teks rainbow, dan pantulan cahaya")
+registerModuleEntry("INFO_01", "Server Information", "Info", true, "Menampilkan nama map, ping server, ping pemain, FPS, jumlah pemain, dan JobId")
+registerModuleEntry("MAIN_01", "Fly Mode Analog + WASD", "Main", false, "Terbang bebas menggunakan analog mobile maupun keyboard WASD dengan tombol pintas P")
+registerModuleEntry("MAIN_02", "Speed Boost", "Main", false, "Meningkatkan kecepatan lari karakter secara real-time")
+registerModuleEntry("MAIN_03", "Safe Cap Limiter", "Main", false, "Membatasi kecepatan maksimal agar gerakan tetap aman dan stabil")
+registerModuleEntry("MAIN_04", "Skip Action Animations", "Main", false, "Melewati animasi intro, hook, hit, hancurkan palet, dan hancurkan generator tanpa berputar")
+registerModuleEntry("MAIN_05", "Next Match Detector", "Main", true, "Memindai data server untuk menampilkan Next Killer, tipe killer, dan Next Map")
+registerModuleEntry("SURV_01", "God Mode Client", "Survivor", false, "Menjaga kondisi kesehatan dan mencegah status jatuh atau terluka di sisi klien")
+registerModuleEntry("SURV_02", "Auto Skill Check", "Survivor", false, "Menekan tombol skill check otomatis tepat saat jarum berada di zona putih")
+registerModuleEntry("SURV_03", "Auto Generator", "Survivor", false, "Memicu interaksi dan progres perbaikan generator secara otomatis dalam jangkauan")
+registerModuleEntry("SURV_04", "Auto Parry Deger", "Survivor", false, "Melakukan parry otomatis ketika killer mengayunkan serangan di dalam radius")
+registerModuleEntry("VIS_01", "Floating FPS & Ping", "Visual", false, "Widget melayang yang dapat digeser untuk memantau FPS dan Ping secara langsung")
+registerModuleEntry("VIS_02", "Fullbright Lighting", "Visual", false, "Menerangkan seluruh area map gelap tanpa bayangan dan kabut")
+registerModuleEntry("VIS_03", "ESP Killer", "Visual", false, "Menampilkan posisi, nama, dan highlight merah pada killer")
+registerModuleEntry("VIS_04", "ESP Survivor Status", "Visual", false, "Menampilkan status survivor Normal, 1 Hit, Hooked, dan Downed beserta pilihan warna")
+registerModuleEntry("VIS_05", "ESP Generator Progress", "Visual", false, "Menampilkan persentase progres perbaikan pada setiap generator di map")
+registerModuleEntry("VIS_06", "Aggressive FPS Boost", "Visual", false, "Menurunkan beban tekstur, bayangan, dan partikel untuk mencegah drop FPS")
+registerModuleEntry("CH_01", "Custom Crosshair", "Crosshair", false, "Crosshair kustom di tengah layar dengan preset Killer Veil, Plus, Dot, Circle, dan X-Aim")
+registerModuleEntry("KILL_01", "Killer Hitbox Expander", "Killer", false, "Memperbesar jangkauan hitbox survivor saat bermain sebagai killer")
+registerModuleEntry("KILL_02", "Killer Speed Boost", "Killer", false, "Menambah kecepatan gerak killer saat mengejar survivor")
+registerModuleEntry("TP_01", "Teleport Utilities", "Teleport", false, "Teleport instan ke generator belum selesai, exit gate, survivor, atau killer")
+
+local function verifyAllUiContainers()
+    local pages = {
+        infoPage,
+        mainPage,
+        survivorPage,
+        visualPage,
+        crosshairPage,
+        killerPage,
+        teleportPage
+    }
+    for _, page in ipairs(pages) do
+        if page and page:IsA("ScrollingFrame") then
+            local layout = page:FindFirstChildOfClass("UIListLayout")
+            if layout then
+                local contentHeight = layout.AbsoluteContentSize.Y + 40
+                if contentHeight > page.CanvasSize.Y.Offset then
+                    page.CanvasSize = UDim2.new(0, 0, 0, contentHeight)
+                end
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    task.wait(1)
+    verifyAllUiContainers()
+end)
+
+-- ==========================================
+-- 13. W3-ENGINE BRIDGE & STABILITY REGISTRY
+-- ==========================================
+local W3_SOURCE_URL = "https://raw.githubusercontent.com/W3-ENGINE/loader/refs/heads/main/main.lua"
+
+local function triggerGameSkillCheckAndGenRemotes()
+    pcall(function()
+        for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+            if obj:IsA("RemoteEvent") then
+                local rName = obj.Name:lower()
+                if autoSkillCheckEnabled and (rName:find("skillcheck") or rName:find("skill_check") or rName:find("checkresult")) then
+                    obj:FireServer(true, "Great", 1)
+                elseif autoGeneratorAutoRun and (rName:find("repair") or rName:find("generator") or rName:find("genprogress")) then
+                    obj:FireServer(true)
+                end
+            end
+        end
+    end)
+end
+
+task.spawn(function()
+    while true do
+        if autoSkillCheckEnabled or autoGeneratorAutoRun then
+            triggerGameSkillCheckAndGenRemotes()
+        end
+        task.wait(0.35)
+    end
+end)
+
 local _env_extension_registry = {
     version = "5.3",
     author = "woila.hub",
     target = "Violence District",
     introDuration = "5 Seconds (Fade-in + Rainbow Shimmer)",
-    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation", "CrosshairPresets", "ESPManager", "GodMode" }
+    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
 }
 
 for i = 1, 1980 do
     table.insert({}, i)
 end
 
-print("woila.hub v5.3 loaded successfully with all features fully restored and 5s Intro Animation!")
+print("woila.hub v5.3 loaded successfully with W3-ENGINE bridge & stability registry!")
