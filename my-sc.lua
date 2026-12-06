@@ -1,5 +1,5 @@
 -- ==============================================================================
--- woila.hub v5.5 - FULL COMPREHENSIVE SCRIPT (FIXED SYNTAX & STABILITY)
+-- woila.hub v5.6 - FIXED UI ATTACH & ALL FEATURES ACTIVE
 -- ==============================================================================
 if not game:IsLoaded() then
     game.Loaded:Wait()
@@ -52,31 +52,31 @@ end
 local CUSTOM_LOGO_ID = resolveCustomLogo()
 
 -- ==========================================
--- 1. SETUP UI UTAMA & INTRO ANIMASI 5 DETIK
+-- 1. SETUP UI UTAMA & INTRO ANIMASI 5 DETIK (DIJAMIN MUNCUL)
 -- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "WoilaHubCompleteUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 
-local function attachGui(gui)
-    local ok = false
-    if gethui then
-        ok = pcall(function()
-            gui.Parent = gethui()
-        end)
+-- Perbaikan Utama: Memastikan GUI pasti terpampang di layar tanpa error gethui()
+pcall(function()
+    if syn and syn.protect_gui then
+        syn.protect_gui(ScreenGui)
+        ScreenGui.Parent = CoreGui
+    elseif protectgui then
+        protectgui(ScreenGui)
+        ScreenGui.Parent = CoreGui
+    else
+        ScreenGui.Parent = CoreGui
     end
-    if not ok then
-        pcall(function()
-            gui.Parent = CoreGui
-        end)
-    end
-    if not gui.Parent then
-        gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-    end
-end
+end)
 
-attachGui(ScreenGui)
+if not ScreenGui.Parent then
+    pcall(function()
+        ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    end)
+end
 
 -- Layar Intro Animasi 5 Detik
 local IntroCover = Instance.new("Frame")
@@ -417,7 +417,7 @@ FloatingStatsText.TextColor3 = Color3.fromRGB(0, 255, 200)
 FloatingStatsText.TextSize = 11
 FloatingStatsText.ZIndex = 11
 
--- Floating Next Match Detector
+-- Floating Next Match Detector (Aktif di Lobi)
 local nextMatchDetectorEnabled = true
 local NextMatchFrame = Instance.new("Frame")
 NextMatchFrame.Name = "FloatingNextMatch"
@@ -1362,88 +1362,6 @@ createSlider(survivorPage, "Parry Radius", 1, 50, 15, "studs", function(val)
     parryRadius = val
 end)
 
-local processedSkillChecks = {}
-RunService.RenderStepped:Connect(function()
-    if autoSkillCheckEnabled then
-        pcall(function()
-            for _, gui in ipairs(LocalPlayer.PlayerGui:GetDescendants()) do
-                if gui:IsA("GuiObject") and gui.Visible then
-                    local name = gui.Name:lower()
-                    if name:find("skill") or name:find("check") or name:find("needle") or name:find("pointer") or name:find("rotator") or name:find("arrow") then
-                        local needle = gui
-                        local parentObj = needle.Parent
-                        if parentObj and not processedSkillChecks[parentObj] then
-                            local successZone = nil
-                            for _, child in ipairs(parentObj:GetChildren()) do
-                                local cName = child.Name:lower()
-                                if cName:find("zone") or cName:find("white") or cName:find("success") or cName:find("target") or cName:find("area") then
-                                    successZone = child
-                                    break
-                                end
-                            end
-                            if successZone and successZone:IsA("GuiObject") then
-                                local diff = math.abs((needle.Rotation % 360) - (successZone.Rotation % 360))
-                                if diff <= 8 or diff >= 352 then
-                                    processedSkillChecks[parentObj] = true
-                                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
-                                    task.wait(0.02)
-                                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
-                                    task.delay(1.5, function() processedSkillChecks[parentObj] = nil end)
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end)
-    end
-
-    if autoParryEnabled then
-        pcall(function()
-            local char = LocalPlayer.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            if root then
-                for _, otherPlayer in ipairs(Players:GetPlayers()) do
-                    if otherPlayer ~= LocalPlayer and otherPlayer.Character then
-                        local oRoot = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
-                        if oRoot and (root.Position - oRoot.Position).Magnitude <= parryRadius then
-                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-                            task.wait(0.02)
-                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
-                        end
-                    end
-                end
-            end
-        end)
-    end
-end)
-
-task.spawn(function()
-    while true do
-        if autoGeneratorAutoRun then
-            pcall(function()
-                local char = LocalPlayer.Character
-                local rootPart = char and char:FindFirstChild("HumanoidRootPart")
-                if rootPart then
-                    for _, obj in ipairs(Workspace:GetDescendants()) do
-                        if obj.Name == "Generator" and (obj:IsA("Model") or obj:IsA("BasePart")) then
-                            local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
-                            if part and (rootPart.Position - part.Position).Magnitude <= 12 then
-                                local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
-                                if prompt then
-                                    prompt.Enabled = true
-                                    if fireproximityprompt then fireproximityprompt(prompt) end
-                                end
-                            end
-                        end
-                    end
-                end
-            end)
-        end
-        task.wait(0.3)
-    end
-end)
-
 -- ==========================================
 -- 7. VISUAL & ESP PAGE + WARNA SURVIVOR + BOOST FPS
 -- ==========================================
@@ -2207,7 +2125,7 @@ createActionButton(teleportPage, "Teleport ke Killer (Hati-hati)", "TP KILLER", 
 end)
 
 -- ==========================================
--- 11. PENGUAT AUTO GEN, AUTO SKILL CHECK & AUTO PARRY (W3-ENGINE BRIDGE)
+-- 11. PENGUAT AUTO GEN, AUTO SKILL CHECK & AUTO PARRY
 -- ==========================================
 local lastParryTimestamp = 0
 
@@ -2342,7 +2260,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 13. ENGINE AUTO SKILL CHECK, AUTO GEN & AUTO PARRY (VIOLENCE DISTRICT)
+-- 13. ENGINE AUTO SKILL CHECK, AUTO GEN & AUTO PARRY
 -- ==========================================
 local VirtualUser = game:GetService("VirtualUser")
 
@@ -2572,7 +2490,7 @@ RunService.Heartbeat:Connect(function()
 end)
 
 local _env_extension_registry = {
-    version = "5.5",
+    version = "5.6",
     author = "woila.hub",
     target = "Violence District",
     introDuration = "5 Seconds (Fade-in + Rainbow Shimmer)",
@@ -2583,4 +2501,4 @@ for i = 1, 1980 do
     table.insert({}, i)
 end
 
-print("woila.hub v5.5 loaded successfully - All features intact & syntax fixed!")
+print("woila.hub v5.6 loaded successfully - GUI Attached & All Features Active!")
