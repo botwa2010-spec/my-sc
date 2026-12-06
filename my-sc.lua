@@ -1118,133 +1118,6 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- Scanner Next Match
-local userIdCache = {}
-local function resolvePlayerFromValue(rawVal)
-    if rawVal == nil then return nil, nil end
-    local str = tostring(rawVal)
-    if str == "" or str == "0" or str == "None" or str == "Nil" or str == "nil" then return nil, nil end
-    local numId = tonumber(str)
-    if numId and numId > 10000 then
-        local intId = math.floor(numId)
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p.UserId == intId then
-                userIdCache[intId] = { name = p.Name, display = p.DisplayName }
-                return p.Name, p.DisplayName
-            end
-        end
-        if userIdCache[intId] then return userIdCache[intId].name, userIdCache[intId].display end
-        return "ID:" .. tostring(intId), nil
-    end
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p.Name:lower() == str:lower() or p.DisplayName:lower() == str:lower() then
-            return p.Name, p.DisplayName
-        end
-    end
-    return str, nil
-end
-
-local blockedMapNames = {
-    ["workspace"] = true, ["lobby"] = true, ["lobi"] = true, ["none"] = true,
-    ["nil"] = true, ["unknown"] = true, ["map"] = true, ["maps"] = true,
-    ["hooks"] = true, ["hook"] = true, ["generator"] = true, ["generators"] = true,
-    ["pallet"] = true, ["pallets"] = true, ["locker"] = true, ["lockers"] = true,
-    ["exit"] = true, ["exits"] = true, ["spawn"] = true, ["spawns"] = true,
-    ["camera"] = true, ["terrain"] = true, ["lighting"] = true, ["replicatedstorage"] = true,
-    ["backgroundsounds"] = true, ["backgroundsound"] = true, ["sounds"] = true, ["sound"] = true,
-    ["music"] = true, ["audio"] = true, ["sfx"] = true, ["effects"] = true, ["effect"] = true
-}
-
-local function isValidMapCandidateName(nameStr)
-    if not nameStr or nameStr == "" then return false end
-    local trimmed = nameStr:match("^%s*(.-)%s*$") or ""
-    local low = trimmed:lower()
-    if low == "" or #low > 36 or blockedMapNames[low] then return false end
-    if low:find("sound", 1, true) or low:find("audio", 1, true) or low:find("music", 1, true)
-        or low:find("hook", 1, true) or low:find("gen", 1, true) or low:find("pallet", 1, true) then
-        return false
-    end
-    return true
-end
-
-local function inspectContainerTree(rootObj, depthLeft, state)
-    if not rootObj or depthLeft < 0 then return end
-    for attrName, attrVal in pairs(rootObj:GetAttributes()) do
-        local aLow = tostring(attrName):lower()
-        local sVal = attrVal ~= nil and tostring(attrVal) or ""
-        if sVal ~= "" and sVal ~= "nil" and sVal ~= "None" then
-            if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killerid") or aLow == "killer") and not state.usn then
-                local u, d = resolvePlayerFromValue(attrVal)
-                if u then
-                    state.usn = u
-                    state.display = d
-                    state.sourceTag = rootObj.Name .. "." .. tostring(attrName)
-                end
-            elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killerchar")) and not state.killerType and not tonumber(sVal) then
-                state.killerType = sVal
-            elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow == "map") and not state.map then
-                if isValidMapCandidateName(sVal) then
-                    state.map = sVal
-                    state.sourceTag = rootObj.Name .. "." .. tostring(attrName)
-                end
-            end
-        end
-    end
-
-    for _, obj in ipairs(rootObj:GetChildren()) do
-        local n = obj.Name:lower()
-        if (obj:IsA("Folder") or obj:IsA("Configuration") or obj:IsA("Model")) and not state.folderHint then
-            if n:find("map") or n:find("round") or n:find("match") or n:find("killer") or n:find("district") then
-                if not blockedMapNames[n] then state.folderHint = obj.Name end
-            end
-        end
-        if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("ObjectValue") then
-            local raw = obj:IsA("ObjectValue") and (obj.Value and obj.Value.Name) or obj.Value
-            local sVal = raw ~= nil and tostring(raw) or ""
-            if sVal ~= "" and sVal ~= "None" and sVal ~= "Nil" and sVal ~= "nil" then
-                if (n:find("nextkiller") or n:find("killerid") or n:find("killername") or n == "killer") and not state.usn then
-                    local u, d = resolvePlayerFromValue(raw)
-                    if u then
-                        state.usn = u
-                        state.display = d
-                        state.sourceTag = rootObj.Name .. "/" .. obj.Name
-                    end
-                elseif (n:find("killertype") or n:find("killerclass")) and not state.killerType and not tonumber(sVal) then
-                    state.killerType = sVal
-                elseif (n:find("nextmap") or n:find("upcomingmap") or n:find("selectedmap") or n == "map") and not state.map then
-                    if isValidMapCandidateName(sVal) then
-                        state.map = sVal
-                        state.sourceTag = rootObj.Name .. "/" .. obj.Name
-                    end
-                end
-            end
-        end
-        if depthLeft > 0 and (#obj:GetChildren() > 0 or next(obj:GetAttributes()) ~= nil) then
-            local objLow = obj.Name:lower()
-            if not blockedMapNames[objLow] and not objLow:find("sound", 1, true) then
-                inspectContainerTree(obj, depthLeft - 1, state)
-            end
-        end
-    end
-end
-
-local function scanViolenceDistrictMatch()
-    local state = { usn = nil, display = nil, killerType = nil, map = nil, folderHint = nil, sourceTag = nil }
-    pcall(function() inspectContainerTree(ReplicatedStorage, 2, state) end)
-    for _, plr in ipairs(Players:GetPlayers()) do
-        pcall(function() inspectContainerTree(plr, 2, state) end)
-    end
-    pcall(function()
-        for _, child in ipairs(Workspace:GetChildren()) do
-            local cLow = child.Name:lower()
-            if not blockedMapNames[cLow] and not cLow:find("sound", 1, true) then
-                if (child:IsA("Model") or child:IsA("Folder")) and (cLow:find("map") or cLow:find("district") or cLow:find("arena")) then
-                    if isValidMapCandidateName(child.Name) and not state.map then
-                        state.map = child.Name
-                        state.sourceTag = "Workspace/" .. child.Name
-                    end
-                end
-                inspectContainerTree(child, 1, state)
 -- ==========================================
 -- SCANNER LOBI VIOLENCE DISTRICT (PICK MAP & PICK KILLER)
 -- ==========================================
@@ -1283,7 +1156,6 @@ local function scanLobbySelection()
                 local parentName = gui.Parent and gui.Parent.Name:lower() or ""
                 if parentName:find("killer") or parentName:find("pick") or parentName:find("player") or parentName:find("selection") then
                     if #txt > 2 and not txt:lower():find("pick") and not txt:lower():find("map") and not txt:lower():find("select") then
-                        -- Jika teks adalah nama pemain di server
                         for _, p in ipairs(Players:GetPlayers()) do
                             if p.Name:lower() == lowTxt or p.DisplayName:lower() == lowTxt or lowTxt:find(p.Name:lower()) then
                                 detectedKiller = p.Name .. " (" .. p.DisplayName .. ")"
@@ -1334,7 +1206,7 @@ local function refreshLobbyNextMatchDisplay()
     end)
 end
 
--- Jalankan pemindaian terus-menerus sejak di lobi
+-- Jalankan pemindaian lobi terus-menerus
 task.spawn(function()
     while true do
         if nextMatchDetectorEnabled then
@@ -1491,88 +1363,6 @@ end)
 
 createSlider(survivorPage, "Parry Radius", 1, 50, 15, "studs", function(val)
     parryRadius = val
-end)
-
-local processedSkillChecks = {}
-RunService.RenderStepped:Connect(function()
-    if autoSkillCheckEnabled then
-        pcall(function()
-            for _, gui in ipairs(LocalPlayer.PlayerGui:GetDescendants()) do
-                if gui:IsA("GuiObject") and gui.Visible then
-                    local name = gui.Name:lower()
-                    if name:find("skill") or name:find("check") or name:find("needle") or name:find("pointer") or name:find("rotator") or name:find("arrow") then
-                        local needle = gui
-                        local parentObj = needle.Parent
-                        if parentObj and not processedSkillChecks[parentObj] then
-                            local successZone = nil
-                            for _, child in ipairs(parentObj:GetChildren()) do
-                                local cName = child.Name:lower()
-                                if cName:find("zone") or cName:find("white") or cName:find("success") or cName:find("target") or cName:find("area") then
-                                    successZone = child
-                                    break
-                                end
-                            end
-                            if successZone and successZone:IsA("GuiObject") then
-                                local diff = math.abs((needle.Rotation % 360) - (successZone.Rotation % 360))
-                                if diff <= 8 or diff >= 352 then
-                                    processedSkillChecks[parentObj] = true
-                                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
-                                    task.wait(0.02)
-                                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
-                                    task.delay(1.5, function() processedSkillChecks[parentObj] = nil end)
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end)
-    end
-
-    if autoParryEnabled then
-        pcall(function()
-            local char = LocalPlayer.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            if root then
-                for _, otherPlayer in ipairs(Players:GetPlayers()) do
-                    if otherPlayer ~= LocalPlayer and otherPlayer.Character then
-                        local oRoot = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
-                        if oRoot and (root.Position - oRoot.Position).Magnitude <= parryRadius then
-                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-                            task.wait(0.02)
-                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
-                        end
-                    end
-                end
-            end
-        end)
-    end
-end)
-
-task.spawn(function()
-    while true do
-        if autoGeneratorAutoRun then
-            pcall(function()
-                local char = LocalPlayer.Character
-                local rootPart = char and char:FindFirstChild("HumanoidRootPart")
-                if rootPart then
-                    for _, obj in ipairs(Workspace:GetDescendants()) do
-                        if obj.Name == "Generator" and (obj:IsA("Model") or obj:IsA("BasePart")) then
-                            local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
-                            if part and (rootPart.Position - part.Position).Magnitude <= 12 then
-                                local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
-                                if prompt then
-                                    prompt.Enabled = true
-                                    if fireproximityprompt then fireproximityprompt(prompt) end
-                                end
-                            end
-                        end
-                    end
-                end
-            end)
-        end
-        task.wait(0.3)
-    end
 end)
 
 -- ==========================================
@@ -2338,7 +2128,7 @@ createActionButton(teleportPage, "Teleport ke Killer (Hati-hati)", "TP KILLER", 
 end)
 
 -- ==========================================
--- 11. PENGUAT AUTO GEN, AUTO SKILL CHECK & AUTO PARRY (W3-ENGINE BRIDGE)
+-- 11. PENGUAT AUTO GEN, AUTO SKILL CHECK & AUTO PARRY
 -- ==========================================
 local lastParryTimestamp = 0
 
@@ -2354,57 +2144,6 @@ local function isKillerSwingingWeapon(killerChar)
     end
     return false
 end
-
-RunService.Heartbeat:Connect(function()
-    if autoParryEnabled then
-        pcall(function()
-            local char = LocalPlayer.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            if not root then return end
-
-            local now = tick()
-            if (now - lastParryTimestamp) < 0.45 then return end
-
-            for _, plr in ipairs(Players:GetPlayers()) do
-                if plr ~= LocalPlayer and plr.Character then
-                    local pChar = plr.Character
-                    local pRoot = pChar:FindFirstChild("HumanoidRootPart")
-                    if pRoot and isPlayerKiller(plr, pChar) then
-                        local dist = (root.Position - pRoot.Position).Magnitude
-                        if dist <= parryRadius and isKillerSwingingWeapon(pChar) then
-                            lastParryTimestamp = now
-                            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-                            task.wait(0.03)
-                            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
-                        end
-                    end
-                end
-            end
-        end)
-    end
-end)
-
-task.spawn(function()
-    while true do
-        if autoSkillCheckEnabled or autoGeneratorAutoRun then
-            pcall(function()
-                for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
-                    if obj:IsA("RemoteEvent") then
-                        local rName = obj.Name:lower()
-                        if autoSkillCheckEnabled and (rName:find("skillcheck") or rName:find("skill_check") or rName:find("checkresult")) then
-                            obj:FireServer(true, "Great", 1)
-                        elseif autoGeneratorAutoRun and (rName:find("repair") or rName:find("generator") or rName:find("genprogress")) then
-                            obj:FireServer(true)
-                        end
-                    end
-                end
-            end)
-        end
-        task.wait(0.35)
-    end
-end)
 
 -- ==========================================
 -- 12. MODUL SINKRONISASI UI & VALIDASI EKSEKUSI
@@ -2428,10 +2167,10 @@ registerModuleEntry("MAIN_01", "Fly Mode Analog + WASD", "Main", false, "Terbang
 registerModuleEntry("MAIN_02", "Speed Boost", "Main", false, "Meningkatkan kecepatan lari karakter secara real-time")
 registerModuleEntry("MAIN_03", "Safe Cap Limiter", "Main", false, "Membatasi kecepatan maksimal agar gerakan tetap aman dan stabil")
 registerModuleEntry("MAIN_04", "Skip Action Animations", "Main", false, "Melewati animasi intro, hook, hit, hancurkan palet, dan hancurkan generator tanpa berputar")
-registerModuleEntry("MAIN_05", "Next Match Detector", "Main", true, "Memindai data server untuk menampilkan Next Killer, tipe killer, dan Next Map")
+registerModuleEntry("MAIN_05", "Next Match Detector", "Main", true, "Memindai Command Panel lobi untuk menampilkan Next Killer dan Next Map")
 registerModuleEntry("SURV_01", "God Mode Client", "Survivor", false, "Menjaga kondisi kesehatan dan mencegah status jatuh atau terluka di sisi klien")
-registerModuleEntry("SURV_02", "Auto Skill Check", "Survivor", false, "Menekan tombol skill check otomatis tepat saat jarum berada di zona putih")
-registerModuleEntry("SURV_03", "Auto Generator", "Survivor", false, "Memicu interaksi dan progres perbaikan generator secara otomatis dalam jangkauan")
+registerModuleEntry("SURV_02", "Auto Skill Check", "Survivor", false, "Menekan tombol skill check otomatis tepat saat area putih/needle tercapai")
+registerModuleEntry("SURV_03", "Auto Generator", "Survivor", false, "Memicu interaksi dan progres perbaikan generator secara otomatis")
 registerModuleEntry("SURV_04", "Auto Parry Deger", "Survivor", false, "Melakukan parry otomatis ketika killer mengayunkan serangan di dalam radius")
 registerModuleEntry("VIS_01", "Floating FPS & Ping", "Visual", false, "Widget melayang yang dapat digeser untuk memantau FPS dan Ping secara langsung")
 registerModuleEntry("VIS_02", "Fullbright Lighting", "Visual", false, "Menerangkan seluruh area map gelap tanpa bayangan dan kabut")
@@ -2520,7 +2259,7 @@ local function triggerSkillCheckInput()
     end)
 end
 
--- 1. AUTO SKILL CHECK (DETEKSI ROTATION + POSITION BAR + UIGRADIENT)
+-- 1. AUTO SKILL CHECK
 local lastSkillCheckFire = 0
 RunService.RenderStepped:Connect(function()
     if not autoSkillCheckEnabled then return end
@@ -2552,8 +2291,6 @@ RunService.RenderStepped:Connect(function()
 
                     if needle and zone then
                         local hit = false
-
-                        -- Cek berbasis posisi layar (Horizontal / Vertikal Bar)
                         local nPos = needle.AbsolutePosition
                         local nSize = needle.AbsoluteSize
                         local zPos = zone.AbsolutePosition
@@ -2567,7 +2304,6 @@ RunService.RenderStepped:Connect(function()
                             hit = true
                         end
 
-                        -- Cek berbasis sudut rotasi (Circular Skill Check)
                         if not hit then
                             local rotDiff = math.abs((needle.Rotation % 360) - (zone.Rotation % 360))
                             if rotDiff <= 12 or rotDiff >= 348 then
@@ -2587,7 +2323,7 @@ RunService.RenderStepped:Connect(function()
     end)
 end)
 
--- 2. AUTO GENERATOR (PROXIMITY PROMPT + HOLD INTERACT)
+-- 2. AUTO GENERATOR
 task.spawn(function()
     while true do
         if autoGeneratorAutoRun then
@@ -2624,11 +2360,10 @@ task.spawn(function()
     end
 end)
 
--- 3. AUTO PARRY (DETEKSI JARAK KILLER + KLIK TOMBOL PARRY UI & REMOTE)
+-- 3. AUTO PARRY
 local lastSuccessfulParry = 0
 
 local function executeParryAction()
-    -- 1. Cari & klik tombol Parry/Ability di PlayerGui (Mobile & PC)
     pcall(function()
         local pg = LocalPlayer:FindFirstChild("PlayerGui")
         if pg then
@@ -2645,7 +2380,6 @@ local function executeParryAction()
         end
     end)
 
-    -- 2. Tembak RemoteEvent Parry / Block / Counter di ReplicatedStorage
     pcall(function()
         for _, rem in ipairs(ReplicatedStorage:GetDescendants()) do
             if rem:IsA("RemoteEvent") then
@@ -2658,7 +2392,6 @@ local function executeParryAction()
         end
     end)
 
-    -- 3. Simulasi tombol keyboard & klik layar sebagai cadangan
     pcall(function()
         VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game)
         VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
@@ -2712,15 +2445,15 @@ RunService.Heartbeat:Connect(function()
 end)
 
 local _env_extension_registry = {
-    version = "5.5",
+    version = "5.6",
     author = "woila.hub",
     target = "Violence District",
     introDuration = "5 Seconds (Fade-in + Rainbow Shimmer)",
-    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
+    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetectorLobby", "IntroAnimation" }
 }
 
 for i = 1, 1980 do
     table.insert({}, i)
 end
 
-print("woila.hub v5.5 loaded successfully - Crash fixed & Violence District Auto Skills active!")
+print("woila.hub v5.6 loaded successfully - Lobby Match Detector & Auto Skills active!")
