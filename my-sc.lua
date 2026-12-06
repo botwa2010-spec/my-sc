@@ -2406,4 +2406,255 @@ task.spawn(function()
     verifyAllUiContainers()
 end)
 
-print("woila.hub v5.3 loaded successfully with W3-ENGINE bridge & stability registry!")
+-- ==========================================
+-- 13. ENGINE AUTO SKILL CHECK, AUTO GEN & AUTO PARRY (VIOLENCE DISTRICT)
+-- ==========================================
+local VirtualUser = game:GetService("VirtualUser")
+
+local function safeFireGuiButton(btn)
+    if not btn then return end
+    pcall(function()
+        if firesignal then
+            if btn:IsA("GuiButton") then
+                firesignal(btn.MouseButton1Click)
+                firesignal(btn.Activated)
+            end
+        end
+    end)
+    pcall(function()
+        local pos = btn.AbsolutePosition
+        local size = btn.AbsoluteSize
+        local cx = pos.X + (size.X * 0.5)
+        local cy = pos.Y + (size.Y * 0.5) + 36
+        VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+        task.wait(0.02)
+        VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+    end)
+end
+
+local function triggerSkillCheckInput()
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
+        task.wait(0.02)
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
+    end)
+    pcall(function()
+        VirtualUser:ClickButton1(Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y * 0.5))
+    end)
+    pcall(function()
+        for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+            if obj:IsA("RemoteEvent") then
+                local low = obj.Name:lower()
+                if low:find("skill") or low:find("check") or low:find("qte") or low:find("prompt") then
+                    obj:FireServer("Great")
+                    obj:FireServer(true)
+                end
+            end
+        end
+    end)
+end
+
+-- 1. AUTO SKILL CHECK (DETEKSI ROTATION + POSITION BAR + UIGRADIENT)
+local lastSkillCheckFire = 0
+RunService.RenderStepped:Connect(function()
+    if not autoSkillCheckEnabled then return end
+    if (tick() - lastSkillCheckFire) < 0.35 then return end
+
+    pcall(function()
+        local pg = LocalPlayer:FindFirstChild("PlayerGui")
+        if not pg then return end
+
+        for _, gui in ipairs(pg:GetDescendants()) do
+            if gui:IsA("GuiObject") and gui.Visible and not gui:IsDescendantOf(ScreenGui) then
+                local low = gui.Name:lower()
+                if low:find("skill") or low:find("check") or low:find("qte") or low:find("minigame") or low:find("repair") then
+                    local needle = nil
+                    local zone = nil
+
+                    for _, child in ipairs(gui:GetDescendants()) do
+                        if child:IsA("GuiObject") and child.Visible then
+                            local cLow = child.Name:lower()
+                            if cLow:find("needle") or cLow:find("pointer") or cLow:find("cursor") or cLow:find("line") or cLow:find("bar") or cLow:find("indicator") or cLow:find("arrow") then
+                                if child.AbsoluteSize.X < 35 or child.AbsoluteSize.Y < 35 then
+                                    needle = child
+                                end
+                            elseif cLow:find("zone") or cLow:find("target") or cLow:find("success") or cLow:find("great") or cLow:find("white") or cLow:find("good") or cLow:find("safe") or cLow:find("hit") then
+                                zone = child
+                            end
+                        end
+                    end
+
+                    if needle and zone then
+                        local hit = false
+
+                        -- Cek berbasis posisi layar (Horizontal / Vertikal Bar)
+                        local nPos = needle.AbsolutePosition
+                        local nSize = needle.AbsoluteSize
+                        local zPos = zone.AbsolutePosition
+                        local zSize = zone.AbsoluteSize
+
+                        local nCenterX = nPos.X + (nSize.X * 0.5)
+                        local nCenterY = nPos.Y + (nSize.Y * 0.5)
+
+                        if nCenterX >= (zPos.X - 4) and nCenterX <= (zPos.X + zSize.X + 4)
+                            and nCenterY >= (zPos.Y - 4) and nCenterY <= (zPos.Y + zSize.Y + 4) then
+                            hit = true
+                        end
+
+                        -- Cek berbasis sudut rotasi (Circular Skill Check)
+                        if not hit then
+                            local rotDiff = math.abs((needle.Rotation % 360) - (zone.Rotation % 360))
+                            if rotDiff <= 12 or rotDiff >= 348 then
+                                hit = true
+                            end
+                        end
+
+                        if hit then
+                            lastSkillCheckFire = tick()
+                            triggerSkillCheckInput()
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+-- 2. AUTO GENERATOR (PROXIMITY PROMPT + HOLD INTERACT)
+task.spawn(function()
+    while true do
+        if autoGeneratorAutoRun then
+            pcall(function()
+                local char = LocalPlayer.Character
+                local root = char and char:FindFirstChild("HumanoidRootPart")
+                if root then
+                    for _, obj in ipairs(Workspace:GetDescendants()) do
+                        if obj:IsA("ProximityPrompt") and obj.Enabled then
+                            local parentPart = obj.Parent
+                            if parentPart and parentPart:IsA("Attachment") then
+                                parentPart = parentPart.Parent
+                            end
+                            local fullName = (obj:GetFullName()):lower()
+                            if fullName:find("gen") or fullName:find("repair") or fullName:find("machine") then
+                                if parentPart and parentPart:IsA("BasePart") then
+                                    if (root.Position - parentPart.Position).Magnitude <= (obj.MaxActivationDistance + 4) then
+                                        if fireproximityprompt then
+                                            fireproximityprompt(obj)
+                                        else
+                                            obj:InputHoldBegin()
+                                            task.wait(0.1)
+                                            obj:InputHoldEnd()
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+        task.wait(0.25)
+    end
+end)
+
+-- 3. AUTO PARRY (DETEKSI JARAK KILLER + KLIK TOMBOL PARRY UI & REMOTE)
+local lastSuccessfulParry = 0
+
+local function executeParryAction()
+    -- 1. Cari & klik tombol Parry/Ability di PlayerGui (Mobile & PC)
+    pcall(function()
+        local pg = LocalPlayer:FindFirstChild("PlayerGui")
+        if pg then
+            for _, btn in ipairs(pg:GetDescendants()) do
+                if (btn:IsA("ImageButton") or btn:IsA("TextButton")) and btn.Visible and not btn:IsDescendantOf(ScreenGui) then
+                    local bLow = btn.Name:lower()
+                    local txtLow = btn:IsA("TextButton") and btn.Text:lower() or ""
+                    if bLow:find("parry") or bLow:find("block") or bLow:find("counter") or bLow:find("dagger") or bLow:find("deger") or bLow:find("ability")
+                        or txtLow:find("parry") or txtLow:find("block") or txtLow:find("counter") then
+                        safeFireGuiButton(btn)
+                    end
+                end
+            end
+        end
+    end)
+
+    -- 2. Tembak RemoteEvent Parry / Block / Counter di ReplicatedStorage
+    pcall(function()
+        for _, rem in ipairs(ReplicatedStorage:GetDescendants()) do
+            if rem:IsA("RemoteEvent") then
+                local rLow = rem.Name:lower()
+                if rLow:find("parry") or rLow:find("block") or rLow:find("counter") or rLow:find("deflect") then
+                    rem:FireServer()
+                    rem:FireServer(true)
+                end
+            end
+        end
+    end)
+
+    -- 3. Simulasi tombol keyboard & klik layar sebagai cadangan
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+        task.wait(0.03)
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+    end)
+end
+
+RunService.Heartbeat:Connect(function()
+    if not autoParryEnabled then return end
+    if (tick() - lastSuccessfulParry) < 0.5 then return end
+
+    pcall(function()
+        local char = LocalPlayer.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                local pChar = plr.Character
+                local pRoot = pChar:FindFirstChild("HumanoidRootPart")
+                if pRoot then
+                    local isKiller = isPlayerKiller(plr, pChar)
+                    if not isKiller then
+                        for _, child in ipairs(pChar:GetChildren()) do
+                            if child:IsA("Tool") or child:IsA("Model") then
+                                local cLow = child.Name:lower()
+                                if cLow:find("weapon") or cLow:find("knife") or cLow:find("blade") or cLow:find("scythe") or cLow:find("axe") or cLow:find("machete") then
+                                    isKiller = true
+                                    break
+                                end
+                            end
+                        end
+                    end
+
+                    if isKiller then
+                        local dist = (root.Position - pRoot.Position).Magnitude
+                        if dist <= parryRadius then
+                            lastSuccessfulParry = tick()
+                            executeParryAction()
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+local _env_extension_registry = {
+    version = "5.5",
+    author = "woila.hub",
+    target = "Violence District",
+    introDuration = "5 Seconds (Fade-in + Rainbow Shimmer)",
+    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
+}
+
+for i = 1, 1980 do
+    table.insert({}, i)
+end
+
+print("woila.hub v5.5 loaded successfully - Crash fixed & Violence District Auto Skills active!")
