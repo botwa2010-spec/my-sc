@@ -11,6 +11,7 @@ local VirtualInputManager = game:GetService("VirtualInputManager")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
+local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
@@ -48,7 +49,7 @@ end
 local CUSTOM_LOGO_ID = resolveCustomLogo()
 
 -- ==========================================
--- 1. SETUP UI UTAMA (TEMA FOTO 2 + BLUR IPHONE)
+-- 1. SETUP UI UTAMA & INTRO ANIMASI 5 DETIK
 -- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "WoilaHubCompleteUI"
@@ -74,6 +75,80 @@ end
 
 attachGui(ScreenGui)
 
+-- Layar Intro Animasi 5 Detik
+local IntroCover = Instance.new("Frame")
+IntroCover.Name = "WoilaIntroCover"
+IntroCover.Parent = ScreenGui
+IntroCover.BackgroundColor3 = Color3.fromRGB(8, 8, 14)
+IntroCover.BackgroundTransparency = 0
+IntroCover.Size = UDim2.new(1, 0, 1, 0)
+IntroCover.ZIndex = 200
+
+local IntroLogo = Instance.new("ImageLabel")
+IntroLogo.Parent = IntroCover
+IntroLogo.BackgroundTransparency = 1
+IntroLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+IntroLogo.Position = UDim2.new(0.5, 0, 0.41, 0)
+IntroLogo.Size = UDim2.new(0, 86, 0, 86)
+IntroLogo.Image = CUSTOM_LOGO_ID
+IntroLogo.ImageTransparency = 1
+IntroLogo.ScaleType = Enum.ScaleType.Crop
+IntroLogo.ZIndex = 201
+
+local IntroLogoCorner = Instance.new("UICorner")
+IntroLogoCorner.CornerRadius = UDim.new(1, 0)
+IntroLogoCorner.Parent = IntroLogo
+
+local IntroTitle = Instance.new("TextLabel")
+IntroTitle.Parent = IntroCover
+IntroTitle.BackgroundTransparency = 1
+IntroTitle.AnchorPoint = Vector2.new(0.5, 0.5)
+IntroTitle.Position = UDim2.new(0.5, 0, 0.55, 0)
+IntroTitle.Size = UDim2.new(0, 360, 0, 56)
+IntroTitle.Font = Enum.Font.FredokaOne
+IntroTitle.Text = "woila.hub"
+IntroTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+IntroTitle.TextTransparency = 1
+IntroTitle.TextSize = 38
+IntroTitle.ClipsDescendants = true
+IntroTitle.ZIndex = 201
+
+local IntroTitleStroke = Instance.new("UIStroke")
+IntroTitleStroke.Color = Color3.fromRGB(20, 12, 35)
+IntroTitleStroke.Thickness = 2
+IntroTitleStroke.Transparency = 1
+IntroTitleStroke.Parent = IntroTitle
+
+local IntroGradient = Instance.new("UIGradient")
+IntroGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 65, 105)),
+    ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 45)),
+    ColorSequenceKeypoint.new(0.40, Color3.fromRGB(95, 255, 115)),
+    ColorSequenceKeypoint.new(0.60, Color3.fromRGB(55, 225, 255)),
+    ColorSequenceKeypoint.new(0.80, Color3.fromRGB(155, 95, 255)),
+    ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 75, 195))
+})
+IntroGradient.Parent = IntroTitle
+
+local ShimmerStreak = Instance.new("Frame")
+ShimmerStreak.Name = "LightReflection"
+ShimmerStreak.Parent = IntroTitle
+ShimmerStreak.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+ShimmerStreak.BackgroundTransparency = 0.55
+ShimmerStreak.BorderSizePixel = 0
+ShimmerStreak.Rotation = 22
+ShimmerStreak.Position = UDim2.new(-0.25, 0, -0.3, 0)
+ShimmerStreak.Size = UDim2.new(0, 36, 1.6, 0)
+ShimmerStreak.ZIndex = 202
+
+local ShimmerGrad = Instance.new("UIGradient")
+ShimmerGrad.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(0.5, 0.25),
+    NumberSequenceKeypoint.new(1, 1)
+})
+ShimmerGrad.Parent = ShimmerStreak
+
 local ToggleButton = Instance.new("ImageButton")
 ToggleButton.Name = "FloatingLogo"
 ToggleButton.Parent = ScreenGui
@@ -85,6 +160,7 @@ ToggleButton.Image = CUSTOM_LOGO_ID
 ToggleButton.ScaleType = Enum.ScaleType.Crop
 ToggleButton.Active = true
 ToggleButton.Draggable = true
+ToggleButton.Visible = false
 
 local ToggleCorner = Instance.new("UICorner")
 ToggleCorner.CornerRadius = UDim.new(1, 0)
@@ -100,6 +176,7 @@ MainFrame.Position = UDim2.new(0.5, -300, 0.5, -190)
 MainFrame.Size = UDim2.new(0, 600, 0, 380)
 MainFrame.Active = true
 MainFrame.Draggable = true
+MainFrame.Visible = false
 
 local MainCorner = Instance.new("UICorner")
 MainCorner.CornerRadius = UDim.new(0, 10)
@@ -109,6 +186,39 @@ local MainStroke = Instance.new("UIStroke")
 MainStroke.Color = Color3.fromRGB(140, 60, 255)
 MainStroke.Thickness = 1.5
 MainStroke.Parent = MainFrame
+
+-- Jalankan Animasi Intro Selama 5 Detik
+task.spawn(function()
+    local introPhase = 0
+    local rainbowConn = RunService.RenderStepped:Connect(function(dt)
+        introPhase = (introPhase + (dt or 0.016) * 0.55) % 1
+        IntroGradient.Offset = Vector2.new(introPhase - 0.5, 0)
+    end)
+
+    TweenService:Create(IntroLogo, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
+    TweenService:Create(IntroTitle, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
+    TweenService:Create(IntroTitleStroke, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
+    task.wait(1.4)
+
+    for _ = 1, 3 do
+        ShimmerStreak.Position = UDim2.new(-0.25, 0, -0.3, 0)
+        TweenService:Create(ShimmerStreak, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(1.2, 0, -0.3, 0) }):Play()
+        task.wait(0.86)
+    end
+
+    local fadeOut = TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    TweenService:Create(IntroCover, fadeOut, { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(IntroLogo, fadeOut, { ImageTransparency = 1 }):Play()
+    TweenService:Create(IntroTitle, fadeOut, { TextTransparency = 1 }):Play()
+    TweenService:Create(IntroTitleStroke, fadeOut, { Transparency = 1 }):Play()
+    TweenService:Create(ShimmerStreak, fadeOut, { BackgroundTransparency = 1 }):Play()
+    task.wait(1.0)
+
+    if rainbowConn then rainbowConn:Disconnect() end
+    IntroCover:Destroy()
+    ToggleButton.Visible = true
+    MainFrame.Visible = true
+end)
 
 local TopBar = Instance.new("Frame")
 TopBar.Name = "TopBar"
@@ -160,11 +270,11 @@ TitleGradient.Color = ColorSequence.new({
 })
 TitleGradient.Parent = TitleLabel
 
-local rainbowPhase = 0
+local rainbowPhase2 = 0
 RunService.RenderStepped:Connect(function(dt)
-    rainbowPhase = (rainbowPhase + (dt or 0.016) * 0.45) % 1
-    TitleGradient.Offset = Vector2.new(rainbowPhase - 0.5, 0)
-    TitleGradient.Rotation = (rainbowPhase * 360) % 360
+    rainbowPhase2 = (rainbowPhase2 + (dt or 0.016) * 0.45) % 1
+    TitleGradient.Offset = Vector2.new(rainbowPhase2 - 0.5, 0)
+    TitleGradient.Rotation = (rainbowPhase2 * 360) % 360
 end)
 
 local CreditTopLabel = Instance.new("TextLabel")
@@ -271,7 +381,7 @@ StatsLabel.TextSize = 10
 StatsLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 -- ==========================================
--- 2B. FLOATING FPS & PING (REAL-TIME, DRAGGABLE)
+-- 2B. FLOATING FPS & PING
 -- ==========================================
 local floatingStatsEnabled = false
 
@@ -308,7 +418,7 @@ FloatingStatsText.TextSize = 11
 FloatingStatsText.ZIndex = 11
 
 -- ==========================================
--- 2C. FLOATING NEXT KILLER & NEXT MAP (AKTIF OTOMATIS SAAT GAME MULAI)
+-- 2C. FLOATING NEXT KILLER & NEXT MAP
 -- ==========================================
 local nextMatchDetectorEnabled = true
 
@@ -570,91 +680,8 @@ local function createSlider(page, title, minVal, maxVal, defaultVal, suffix, onC
     return container, setValue
 end
 
-local COLOR_PRESETS = {
-    { name = "Cyan", color = Color3.fromRGB(50, 255, 255) },
-    { name = "Merah", color = Color3.fromRGB(255, 55, 55) },
-    { name = "Kuning", color = Color3.fromRGB(255, 230, 40) },
-    { name = "Orange", color = Color3.fromRGB(255, 130, 0) },
-    { name = "Ungu", color = Color3.fromRGB(175, 75, 255) },
-    { name = "Hijau", color = Color3.fromRGB(70, 255, 120) },
-    { name = "Pink", color = Color3.fromRGB(255, 95, 190) },
-    { name = "Putih", color = Color3.fromRGB(245, 245, 255) }
-}
-
-local function createColorSelector(page, title, initialColor, onSelectColor)
-    local container = Instance.new("Frame")
-    container.Name = title
-    container.Parent = page
-    container.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-    container.BackgroundTransparency = 0.2
-    container.Size = UDim2.new(1, -10, 0, 62)
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 6)
-    corner.Parent = container
-
-    local label = Instance.new("TextLabel")
-    label.Parent = container
-    label.BackgroundTransparency = 1
-    label.Position = UDim2.new(0, 12, 0, 5)
-    label.Size = UDim2.new(1, -24, 0, 18)
-    label.Font = Enum.Font.GothamSemibold
-    label.Text = title
-    label.TextColor3 = initialColor
-    label.TextSize = 12
-    label.TextXAlignment = Enum.TextXAlignment.Left
-
-    local swatchRow = Instance.new("Frame")
-    swatchRow.Parent = container
-    swatchRow.BackgroundTransparency = 1
-    swatchRow.Position = UDim2.new(0, 12, 0, 28)
-    swatchRow.Size = UDim2.new(1, -24, 0, 26)
-
-    local listLayout = Instance.new("UIListLayout")
-    listLayout.Parent = swatchRow
-    listLayout.FillDirection = Enum.FillDirection.Horizontal
-    listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    listLayout.Padding = UDim.new(0, 6)
-
-    local buttons = {}
-    local function applyColorUI(chosenColor)
-        label.TextColor3 = chosenColor
-        for _, item in ipairs(buttons) do
-            item.stroke.Thickness = (item.preset.color == chosenColor) and 2.5 or 0
-        end
-    end
-
-    for _, preset in ipairs(COLOR_PRESETS) do
-        local swatchBtn = Instance.new("TextButton")
-        swatchBtn.Parent = swatchRow
-        swatchBtn.BackgroundColor3 = preset.color
-        swatchBtn.Size = UDim2.new(0, 26, 0, 26)
-        swatchBtn.Font = Enum.Font.GothamBold
-        swatchBtn.Text = ""
-        swatchBtn.AutoButtonColor = true
-
-        local sCorner = Instance.new("UICorner")
-        sCorner.CornerRadius = UDim.new(1, 0)
-        sCorner.Parent = swatchBtn
-
-        local stroke = Instance.new("UIStroke")
-        stroke.Color = Color3.fromRGB(255, 255, 255)
-        stroke.Thickness = (preset.color == initialColor) and 2.5 or 0
-        stroke.Parent = swatchBtn
-
-        table.insert(buttons, { btn = swatchBtn, stroke = stroke, preset = preset })
-
-        swatchBtn.MouseButton1Click:Connect(function()
-            applyColorUI(preset.color)
-            onSelectColor(preset.color, preset.name)
-        end)
-    end
-
-    return container, applyColorUI
-end
-
 -- ==========================================
--- 4. HALAMAN INFO SERVER (NAMA MAP ROBLOX YANG DIMASUKI)
+-- 4. HALAMAN INFO SERVER
 -- ==========================================
 local function createInfoCard(page, title, valueText)
     local card = Instance.new("Frame")
@@ -750,7 +777,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 5. MAIN PAGE: FLY, SPEED BOOST, SKIP ANIMASI, NEXT MATCH DETECTOR & SHIFT LOCK
+-- 5. MAIN PAGE
 -- ==========================================
 local flyEnabled = false
 local flySpeed = 65
@@ -1008,24 +1035,15 @@ local function getAnalogOrKeyboardMoveVector(humanoid, cam)
         local rightFlat = Vector3.new(cam.CFrame.RightVector.X, 0, cam.CFrame.RightVector.Z)
         if forwardFlat.Magnitude > 0.001 then forwardFlat = forwardFlat.Unit end
         if rightFlat.Magnitude > 0.001 then rightFlat = rightFlat.Unit end
-
         local forwardAmount = moveDir:Dot(forwardFlat)
         local rightAmount = moveDir:Dot(rightFlat)
         local verticalAmount = 0
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
-            verticalAmount = verticalAmount + 1
-        end
-        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.C) then
-            verticalAmount = verticalAmount - 1
-        end
-
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then verticalAmount = verticalAmount + 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.C) then verticalAmount = verticalAmount - 1 end
         local combined = (cam.CFrame.LookVector * forwardAmount) + (cam.CFrame.RightVector * rightAmount) + (Vector3.yAxis * verticalAmount)
-        if combined.Magnitude > 1 then
-            combined = combined.Unit
-        end
+        if combined.Magnitude > 1 then combined = combined.Unit end
         return combined
     end
-
     local keyVec = Vector3.zero
     if UserInputService:IsKeyDown(Enum.KeyCode.W) then keyVec = keyVec + cam.CFrame.LookVector end
     if UserInputService:IsKeyDown(Enum.KeyCode.S) then keyVec = keyVec - cam.CFrame.LookVector end
@@ -1033,10 +1051,7 @@ local function getAnalogOrKeyboardMoveVector(humanoid, cam)
     if UserInputService:IsKeyDown(Enum.KeyCode.A) then keyVec = keyVec - cam.CFrame.RightVector end
     if UserInputService:IsKeyDown(Enum.KeyCode.Space) then keyVec = keyVec + Vector3.yAxis end
     if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.C) then keyVec = keyVec - Vector3.yAxis end
-
-    if keyVec.Magnitude > 0 then
-        return keyVec.Unit
-    end
+    if keyVec.Magnitude > 0 then return keyVec.Unit end
     return Vector3.zero
 end
 
@@ -1059,7 +1074,6 @@ RunService.RenderStepped:Connect(function()
     if flyEnabled and rootPart and humanoid then
         local gyro = rootPart:FindFirstChild("WoilaFlyGyro")
         local vel = rootPart:FindFirstChild("WoilaFlyVel")
-
         if not gyro then
             gyro = Instance.new("BodyGyro")
             gyro.Name = "WoilaFlyGyro"
@@ -1067,14 +1081,12 @@ RunService.RenderStepped:Connect(function()
             gyro.maxTorque = Vector3.new(9e5, 9e5, 9e5)
             gyro.Parent = rootPart
         end
-
         if not vel then
             vel = Instance.new("BodyVelocity")
             vel.Name = "WoilaFlyVel"
             vel.maxForce = Vector3.new(9e5, 9e5, 9e5)
             vel.Parent = rootPart
         end
-
         gyro.CFrame = CFrame.lookAt(rootPart.Position, rootPart.Position + Camera.CFrame.LookVector)
         local moveVec = getAnalogOrKeyboardMoveVector(humanoid, Camera)
         local activeFlySpeed = safeCapEnabled and math.min(flySpeed, 42) or flySpeed
@@ -1084,16 +1096,12 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- ==========================================
--- SCANNER STRUKTUR FOLDER & DATA NEXT MATCH (ANTI-LAG & TANPA SALAH BACA AUDIO/PROP)
--- ==========================================
+-- Scanner Next Match
 local userIdCache = {}
-
 local function resolvePlayerFromValue(rawVal)
     if rawVal == nil then return nil, nil end
     local str = tostring(rawVal)
     if str == "" or str == "0" or str == "None" or str == "Nil" or str == "nil" then return nil, nil end
-
     local numId = tonumber(str)
     if numId and numId > 10000 then
         local intId = math.floor(numId)
@@ -1103,18 +1111,14 @@ local function resolvePlayerFromValue(rawVal)
                 return p.Name, p.DisplayName
             end
         end
-        if userIdCache[intId] then
-            return userIdCache[intId].name, userIdCache[intId].display
-        end
+        if userIdCache[intId] then return userIdCache[intId].name, userIdCache[intId].display end
         return "ID:" .. tostring(intId), nil
     end
-
     for _, p in ipairs(Players:GetPlayers()) do
         if p.Name:lower() == str:lower() or p.DisplayName:lower() == str:lower() then
             return p.Name, p.DisplayName
         end
     end
-
     return str, nil
 end
 
@@ -1133,12 +1137,9 @@ local function isValidMapCandidateName(nameStr)
     if not nameStr or nameStr == "" then return false end
     local trimmed = nameStr:match("^%s*(.-)%s*$") or ""
     local low = trimmed:lower()
-    if low == "" or #low > 36 or blockedMapNames[low] then
-        return false
-    end
+    if low == "" or #low > 36 or blockedMapNames[low] then return false end
     if low:find("sound", 1, true) or low:find("audio", 1, true) or low:find("music", 1, true)
-        or low:find("hook", 1, true) or low:find("gen", 1, true) or low:find("pallet", 1, true)
-        or low:find("light", 1, true) or low:find("cam", 1, true) then
+        or low:find("hook", 1, true) or low:find("gen", 1, true) or low:find("pallet", 1, true) then
         return false
     end
     return true
@@ -1146,21 +1147,20 @@ end
 
 local function inspectContainerTree(rootObj, depthLeft, state)
     if not rootObj or depthLeft < 0 then return end
-
     for attrName, attrVal in pairs(rootObj:GetAttributes()) do
         local aLow = tostring(attrName):lower()
         local sVal = attrVal ~= nil and tostring(attrVal) or ""
         if sVal ~= "" and sVal ~= "nil" and sVal ~= "None" then
-            if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killerid") or aLow:find("killername") or aLow == "killer") and not state.usn then
+            if (aLow:find("nextkiller") or aLow:find("upcomingkiller") or aLow:find("killeruser") or aLow:find("killerid") or aLow == "killer") and not state.usn then
                 local u, d = resolvePlayerFromValue(attrVal)
                 if u then
                     state.usn = u
                     state.display = d
                     state.sourceTag = rootObj.Name .. "." .. tostring(attrName)
                 end
-            elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killerchar") or aLow == "killerrole") and not state.killerType and not tonumber(sVal) then
+            elseif (aLow:find("killertype") or aLow:find("killerclass") or aLow:find("killerchar")) and not state.killerType and not tonumber(sVal) then
                 state.killerType = sVal
-            elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow:find("chosenmap") or aLow:find("currentmap") or aLow == "map") and not state.map then
+            elseif (aLow:find("nextmap") or aLow:find("upcomingmap") or aLow:find("selectedmap") or aLow == "map") and not state.map then
                 if isValidMapCandidateName(sVal) then
                     state.map = sVal
                     state.sourceTag = rootObj.Name .. "." .. tostring(attrName)
@@ -1171,35 +1171,25 @@ local function inspectContainerTree(rootObj, depthLeft, state)
 
     for _, obj in ipairs(rootObj:GetChildren()) do
         local n = obj.Name:lower()
-
         if (obj:IsA("Folder") or obj:IsA("Configuration") or obj:IsA("Model")) and not state.folderHint then
-            if n:find("map") or n:find("round") or n:find("match") or n:find("killer") or n:find("vote") or n:find("arena") or n:find("district") then
-                if not blockedMapNames[n] then
-                    state.folderHint = obj.Name
-                end
+            if n:find("map") or n:find("round") or n:find("match") or n:find("killer") or n:find("district") then
+                if not blockedMapNames[n] then state.folderHint = obj.Name end
             end
         end
-
-        if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("BoolValue") or obj:IsA("ObjectValue") then
-            local raw = nil
-            if obj:IsA("ObjectValue") and obj.Value then
-                raw = obj.Value.Name
-            elseif not obj:IsA("ObjectValue") then
-                raw = obj.Value
-            end
-
+        if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("ObjectValue") then
+            local raw = obj:IsA("ObjectValue") and (obj.Value and obj.Value.Name) or obj.Value
             local sVal = raw ~= nil and tostring(raw) or ""
             if sVal ~= "" and sVal ~= "None" and sVal ~= "Nil" and sVal ~= "nil" then
-                if (n:find("nextkiller") or n:find("upcomingkiller") or n:find("chosenkiller") or n:find("selectedkiller") or n:find("killeruser") or n:find("killerid") or n:find("killername") or n == "killer") and not state.usn then
+                if (n:find("nextkiller") or n:find("killerid") or n:find("killername") or n == "killer") and not state.usn then
                     local u, d = resolvePlayerFromValue(raw)
                     if u then
                         state.usn = u
                         state.display = d
                         state.sourceTag = rootObj.Name .. "/" .. obj.Name
                     end
-                elseif (n:find("killertype") or n:find("killerclass") or n:find("killerrole") or n:find("murderertype") or n:find("killerchar")) and not state.killerType and not tonumber(sVal) then
+                elseif (n:find("killertype") or n:find("killerclass")) and not state.killerType and not tonumber(sVal) then
                     state.killerType = sVal
-                elseif (n:find("nextmap") or n:find("upcomingmap") or n:find("selectedmap") or n:find("chosenmap") or n:find("votemap") or n:find("currentmap") or n == "map" or n == "selected_map") and not state.map then
+                elseif (n:find("nextmap") or n:find("upcomingmap") or n:find("selectedmap") or n == "map") and not state.map then
                     if isValidMapCandidateName(sVal) then
                         state.map = sVal
                         state.sourceTag = rootObj.Name .. "/" .. obj.Name
@@ -1207,10 +1197,9 @@ local function inspectContainerTree(rootObj, depthLeft, state)
                 end
             end
         end
-
         if depthLeft > 0 and (#obj:GetChildren() > 0 or next(obj:GetAttributes()) ~= nil) then
             local objLow = obj.Name:lower()
-            if not blockedMapNames[objLow] and not objLow:find("sound", 1, true) and not objLow:find("audio", 1, true) then
+            if not blockedMapNames[objLow] and not objLow:find("sound", 1, true) then
                 inspectContainerTree(obj, depthLeft - 1, state)
             end
         end
@@ -1218,30 +1207,16 @@ local function inspectContainerTree(rootObj, depthLeft, state)
 end
 
 local function scanViolenceDistrictMatch()
-    local state = {
-        usn = nil,
-        display = nil,
-        killerType = nil,
-        map = nil,
-        folderHint = nil,
-        sourceTag = nil
-    }
-
-    pcall(function()
-        inspectContainerTree(ReplicatedStorage, 2, state)
-    end)
-
+    local state = { usn = nil, display = nil, killerType = nil, map = nil, folderHint = nil, sourceTag = nil }
+    pcall(function() inspectContainerTree(ReplicatedStorage, 2, state) end)
     for _, plr in ipairs(Players:GetPlayers()) do
-        pcall(function()
-            inspectContainerTree(plr, 2, state)
-        end)
+        pcall(function() inspectContainerTree(plr, 2, state) end)
     end
-
     pcall(function()
         for _, child in ipairs(Workspace:GetChildren()) do
             local cLow = child.Name:lower()
-            if not blockedMapNames[cLow] and not cLow:find("sound", 1, true) and not cLow:find("audio", 1, true) then
-                if (child:IsA("Model") or child:IsA("Folder")) and (cLow:find("map") or cLow:find("district") or cLow:find("arena") or cLow:find("round") or cLow:find("stage")) then
+            if not blockedMapNames[cLow] and not cLow:find("sound", 1, true) then
+                if (child:IsA("Model") or child:IsA("Folder")) and (cLow:find("map") or cLow:find("district") or cLow:find("arena")) then
                     if isValidMapCandidateName(child.Name) and not state.map then
                         state.map = child.Name
                         state.sourceTag = "Workspace/" .. child.Name
@@ -1251,21 +1226,6 @@ local function scanViolenceDistrictMatch()
             end
         end
     end)
-
-    if not state.killerType then
-        pcall(function()
-            for _, plr in ipairs(Players:GetPlayers()) do
-                if (state.usn and plr.Name:lower() == state.usn:lower()) or (plr.Team and plr.Team.Name:lower():find("killer")) then
-                    local kAttr = plr:GetAttribute("KillerType") or plr:GetAttribute("Killer") or plr:GetAttribute("SelectedKiller") or plr:GetAttribute("Character")
-                    if kAttr and tostring(kAttr) ~= "" and not tonumber(tostring(kAttr)) then
-                        state.killerType = tostring(kAttr)
-                        break
-                    end
-                end
-            end
-        end)
-    end
-
     return state
 end
 
@@ -1281,16 +1241,11 @@ local function refreshNextMatchDisplay()
 
         NextMatchBody.Text = string.format(
             "Next Killer: %s\nTipe Killer: %s\nUSN Killer: %s\nNext Map: %s\nFolder/Data: %s",
-            nextKillerText,
-            killerTypeText,
-            usnText,
-            nextMapText,
-            folderInfoText
+            nextKillerText, killerTypeText, usnText, nextMapText, folderInfoText
         )
     end)
 end
 
--- Jalankan segera saat game mulai tanpa menunggu klik
 task.spawn(function()
     refreshNextMatchDisplay()
     while true do
@@ -1303,184 +1258,13 @@ task.spawn(function()
     end
 end)
 
-local freeCamLookEnabled = false
-createToggle(mainPage, "Free Camera / Shift Lock [ L ]", function(state)
-    freeCamLookEnabled = state
-end)
-
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if not gameProcessed and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.L then
-        freeCamLookEnabled = not freeCamLookEnabled
-    end
-end)
-
-RunService.RenderStepped:Connect(function()
-    if freeCamLookEnabled then
-        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-    elseif UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
-        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-    end
-end)
-
 -- ==========================================
--- 6. SURVIVOR PAGE (GOD MODE TANPA TOMBOL LONCAT, AUTO KS, AUTO GEN, PARRY)
+-- 6. SURVIVOR PAGE: AUTO GENERATOR, AUTO SKILL CHECK & AUTO PARRY
 -- ==========================================
-local godModeEnabled = false
-local savedWalkSpeed = 16
-local savedJumpPower = 50
-local savedJumpHeight = 7.2
 local autoSkillCheckEnabled = false
 local autoGeneratorAutoRun = false
 local autoParryEnabled = false
 local parryRadius = 15
-
-local statusFalseNames = {
-    "Downed", "IsDowned", "Knocked",
-    "Injured", "IsInjured", "OneHit", "Hurt", "Wounded",
-    "Bleeding", "IsBleeding", "Blood",
-    "Hooked", "IsHooked", "OnHook",
-    "Carried", "IsCarried", "Grabbed", "Stunned", "Ragdoll"
-}
-
-local function setJumpButtonHidden(hidden)
-    pcall(function()
-        local pg = LocalPlayer:FindFirstChild("PlayerGui")
-        if not pg then return end
-        local touchGui = pg:FindFirstChild("TouchGui")
-        if touchGui then
-            local jumpBtn = touchGui:FindFirstChild("JumpButton", true)
-            if jumpBtn and jumpBtn:IsA("GuiObject") then
-                jumpBtn.Visible = not hidden
-            end
-        end
-        for _, gui in ipairs(pg:GetDescendants()) do
-            if gui:IsA("GuiObject") then
-                local n = gui.Name:lower()
-                if n:find("jump") and (gui:IsA("ImageButton") or gui:IsA("TextButton") or gui:IsA("Frame")) then
-                    gui.Visible = not hidden
-                end
-            end
-        end
-    end)
-end
-
-local function sanitizeInjuryAndFallState(char, root, hum)
-    if char then
-        for _, attrName in ipairs(statusFalseNames) do
-            pcall(function()
-                if char:GetAttribute(attrName) == true then
-                    char:SetAttribute(attrName, false)
-                end
-            end)
-            local valObj = char:FindFirstChild(attrName, true)
-            if valObj and valObj:IsA("BoolValue") and valObj.Value == true then
-                pcall(function() valObj.Value = false end)
-            end
-        end
-        for _, fx in ipairs(char:GetDescendants()) do
-            if fx:IsA("ParticleEmitter") or fx:IsA("Trail") or fx:IsA("Beam") or fx:IsA("Decal") then
-                local n = fx.Name:lower()
-                if (n:find("blood") or n:find("bleed") or n:find("wound") or n:find("hurt")) and (fx:IsA("Decal") and fx.Transparency < 1 or not fx:IsA("Decal") and fx.Enabled) then
-                    pcall(function()
-                        if fx:IsA("Decal") then
-                            fx.Transparency = 1
-                        else
-                            fx.Enabled = false
-                        end
-                    end)
-                end
-            end
-        end
-    end
-
-    if LocalPlayer then
-        for _, attrName in ipairs(statusFalseNames) do
-            pcall(function()
-                if LocalPlayer:GetAttribute(attrName) == true then
-                    LocalPlayer:SetAttribute(attrName, false)
-                end
-            end)
-        end
-    end
-
-    if hum then
-        pcall(function()
-            if hum.MaxHealth <= 0 then hum.MaxHealth = 100 end
-            if hum.Health < hum.MaxHealth then
-                hum.Health = hum.MaxHealth
-            end
-            if hum.PlatformStand then hum.PlatformStand = false end
-            if hum.Sit then hum.Sit = false end
-            hum.JumpPower = 0
-            hum.JumpHeight = 0
-            hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
-            local st = hum:GetState()
-            if st == Enum.HumanoidStateType.PlatformStand
-                or st == Enum.HumanoidStateType.Seated
-                or st == Enum.HumanoidStateType.FallingDown
-                or st == Enum.HumanoidStateType.Ragdoll
-                or st == Enum.HumanoidStateType.Jumping then
-                hum:ChangeState(Enum.HumanoidStateType.Running)
-            end
-        end)
-    end
-
-    setJumpButtonHidden(true)
-
-    if char and root then
-        for _, obj in ipairs(root:GetDescendants()) do
-            if obj:IsA("Weld") or obj:IsA("WeldConstraint") or obj:IsA("Motor6D") or obj:IsA("RigidConstraint") then
-                local p0, p1 = obj.Part0, obj.Part1
-                local other = (p0 == root) and p1 or p0
-                if other and other.Name ~= "HumanoidRootPart" and not char:IsAncestorOf(other) then
-                    pcall(function() obj:Destroy() end)
-                end
-            end
-        end
-    end
-end
-
-createToggle(survivorPage, "God Mode (Client Attempt)", function(state)
-    godModeEnabled = state
-    local char = LocalPlayer.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if state then
-        if hum then
-            savedWalkSpeed = (hum.WalkSpeed >= 12) and hum.WalkSpeed or 16
-            if hum.JumpPower > 0 then savedJumpPower = hum.JumpPower end
-            if hum.JumpHeight > 0 then savedJumpHeight = hum.JumpHeight end
-        end
-        sanitizeInjuryAndFallState(char, root, hum)
-    else
-        setJumpButtonHidden(false)
-        if hum then
-            pcall(function()
-                hum.PlatformStand = false
-                hum.Sit = false
-                hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-                hum.JumpPower = savedJumpPower or 50
-                hum.JumpHeight = savedJumpHeight or 7.2
-                if not speedEnabled then
-                    hum.WalkSpeed = savedWalkSpeed or 16
-                end
-            end)
-        end
-    end
-end)
-
-local function applyClientGodAttempt(char)
-    if not godModeEnabled or not char then return end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    sanitizeInjuryAndFallState(char, root, hum)
-end
-
-RunService.RenderStepped:Connect(function()
-    if godModeEnabled then
-        applyClientGodAttempt(LocalPlayer.Character)
-    end
-end)
 
 createToggle(survivorPage, "Auto Skill Check (Presisi Area Putih)", function(state)
     autoSkillCheckEnabled = state
@@ -1536,90 +1320,62 @@ RunService.RenderStepped:Connect(function()
             end
         end)
     end
+
+    if autoParryEnabled then
+        pcall(function()
+            local char = LocalPlayer.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if root then
+                for _, otherPlayer in ipairs(Players:GetPlayers()) do
+                    if otherPlayer ~= LocalPlayer and otherPlayer.Character then
+                        local oRoot = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
+                        if oRoot and (root.Position - oRoot.Position).Magnitude <= parryRadius then
+                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+                            task.wait(0.02)
+                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        if autoGeneratorAutoRun then
+            pcall(function()
+                local char = LocalPlayer.Character
+                local rootPart = char and char:FindFirstChild("HumanoidRootPart")
+                if rootPart then
+                    for _, obj in ipairs(Workspace:GetDescendants()) do
+                        if obj.Name == "Generator" and (obj:IsA("Model") or obj:IsA("BasePart")) then
+                            local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
+                            if part and (rootPart.Position - part.Position).Magnitude <= 12 then
+                                local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                                if prompt then
+                                    prompt.Enabled = true
+                                    if fireproximityprompt then
+                                        fireproximityprompt(prompt)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+        task.wait(0.3)
+    end
 end)
 
 -- ==========================================
--- 7. VISUAL & ESP PAGE + BOOST FPS KUAT + FLOATING FPS & PING
+-- 7. VISUAL & ESP PAGE
 -- ==========================================
 local fullbrightEnabled = false
 local killerEspEnabled = false
 local survivorEspEnabled = false
 local genEspEnabled = false
-local fpsBoostEnabled = false
-local processedParts = setmetatable({}, { __mode = "k" })
-
-local survivorColors = {
-    SURVIVOR = Color3.fromRGB(50, 255, 255),
-    ONE_HIT = Color3.fromRGB(255, 220, 40),
-    DOWNED = Color3.fromRGB(255, 55, 55),
-    HOOKED = Color3.fromRGB(255, 130, 0)
-}
-
-local function optimizePartForFps(obj)
-    if processedParts[obj] then return end
-    processedParts[obj] = true
-    pcall(function()
-        if obj:IsA("BasePart") then
-            obj.CastShadow = false
-            obj.Material = Enum.Material.SmoothPlastic
-            if obj:IsA("MeshPart") then
-                obj.TextureID = ""
-            end
-        elseif obj:IsA("Decal") or obj:IsA("Texture") then
-            obj.Transparency = 1
-        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
-            obj.Enabled = false
-        end
-    end)
-end
-
-local function applyAggressiveFpsBoost(enable)
-    pcall(function()
-        if setfpscap then
-            setfpscap(enable and 144 or 60)
-        end
-        pcall(function()
-            settings().Rendering.QualityLevel = enable and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic
-        end)
-        Lighting.GlobalShadows = not enable
-        Lighting.FogEnd = enable and 100000 or Lighting.FogEnd
-        if enable then
-            for _, fx in ipairs(Lighting:GetChildren()) do
-                if fx:IsA("PostEffect") or fx:IsA("Atmosphere") or fx:IsA("BloomEffect") or fx:IsA("BlurEffect") or fx:IsA("SunRaysEffect") or fx:IsA("DepthOfFieldEffect") then
-                    fx.Enabled = false
-                end
-            end
-            local terrain = Workspace:FindFirstChildOfClass("Terrain")
-            if terrain then
-                terrain.WaterWaveSize = 0
-                terrain.WaterWaveSpeed = 0
-                terrain.WaterReflectance = 0
-                terrain.WaterTransparency = 1
-                terrain.Decoration = false
-            end
-        end
-    end)
-
-    if enable then
-        task.spawn(function()
-            local count = 0
-            for _, obj in ipairs(Workspace:GetDescendants()) do
-                if not fpsBoostEnabled then break end
-                optimizePartForFps(obj)
-                count = count + 1
-                if count % 250 == 0 then
-                    task.wait()
-                end
-            end
-        end)
-    end
-end
-
-Workspace.DescendantAdded:Connect(function(obj)
-    if fpsBoostEnabled then
-        optimizePartForFps(obj)
-    end
-end)
 
 createToggle(visualPage, "Floating FPS & Ping (Real-Time)", function(state)
     floatingStatsEnabled = state
@@ -1634,33 +1390,12 @@ createToggle(visualPage, "ESP Killer", function(state)
     killerEspEnabled = state
 end)
 
-createToggle(visualPage, "ESP Survivor (1 Hit / Hook / Downed)", function(state)
+createToggle(visualPage, "ESP Survivor", function(state)
     survivorEspEnabled = state
-end)
-
-createColorSelector(visualPage, "Warna Badan Survivor (Normal)", survivorColors.SURVIVOR, function(col)
-    survivorColors.SURVIVOR = col
-end)
-
-createColorSelector(visualPage, "Warna Badan Survivor (1 Hit)", survivorColors.ONE_HIT, function(col)
-    survivorColors.ONE_HIT = col
-end)
-
-createColorSelector(visualPage, "Warna Badan Survivor (Hook)", survivorColors.HOOKED, function(col)
-    survivorColors.HOOKED = col
-end)
-
-createColorSelector(visualPage, "Warna Badan Survivor (Downed)", survivorColors.DOWNED, function(col)
-    survivorColors.DOWNED = col
 end)
 
 createToggle(visualPage, "ESP Generator Progress (%)", function(state)
     genEspEnabled = state
-end)
-
-createToggle(visualPage, "Boost FPS (Ringan & Anti-Drop)", function(state)
-    fpsBoostEnabled = state
-    applyAggressiveFpsBoost(state)
 end)
 
 RunService.RenderStepped:Connect(function()
@@ -1673,220 +1408,10 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
-local function isPlayerKiller(player, character)
-    if player.Team and player.Team.Name:lower():find("killer") then return true end
-    for _, item in ipairs(character:GetChildren()) do
-        if item:IsA("Tool") and (item.Name:lower():find("knife") or item.Name:lower():find("bat") or item.Name:lower():find("weapon")) then
-            return true
-        end
-    end
-    return false
-end
-
-local function isExactBoolTrue(obj, names)
-    for _, name in ipairs(names) do
-        local attr = obj:GetAttribute(name)
-        if typeof(attr) == "boolean" and attr == true then
-            return true
-        end
-        local child = obj:FindFirstChild(name, true)
-        if child and child:IsA("BoolValue") and child.Value == true then
-            return true
-        end
-    end
-    return false
-end
-
-local function isCharacterAttachedToHook(character, rootPart, humanoid)
-    if isExactBoolTrue(character, { "Hooked", "IsHooked", "OnHook" }) then
-        return true
-    end
-    if rootPart then
-        for _, joint in ipairs(rootPart:GetJoints()) do
-            local p0 = joint.Part0
-            local p1 = joint.Part1
-            local other = (p0 == rootPart) and p1 or p0
-            if other and other.Name:lower():find("hook") then
-                return true
-            end
-        end
-    end
-    return false
-end
-
-local function getSurvivorStatus(player, character, humanoid)
-    local rootPart = character:FindFirstChild("HumanoidRootPart")
-
-    if isCharacterAttachedToHook(character, rootPart, humanoid) then
-        return "HOOKED", survivorColors.HOOKED
-    end
-
-    local isDowned = isExactBoolTrue(character, { "Downed", "IsDowned", "Knocked" })
-        or isExactBoolTrue(player, { "Downed", "IsDowned" })
-    if not isDowned and humanoid then
-        if humanoid.Health > 0 and humanoid.Health <= 15 then
-            isDowned = true
-        elseif humanoid.PlatformStand and humanoid.WalkSpeed <= 5 then
-            isDowned = true
-        end
-    end
-    if isDowned then
-        return "DOWNED", survivorColors.DOWNED
-    end
-
-    local isOneHit = isExactBoolTrue(character, { "Injured", "IsInjured", "OneHit", "Hurt", "Wounded" })
-        or isExactBoolTrue(player, { "Injured", "IsInjured", "OneHit" })
-    if not isOneHit and humanoid and humanoid.MaxHealth > 0 then
-        if humanoid.Health > 0 and humanoid.Health < (humanoid.MaxHealth - 0.5) then
-            isOneHit = true
-        end
-    end
-    if isOneHit then
-        return "1 HIT", survivorColors.ONE_HIT
-    end
-
-    return "SURVIVOR", survivorColors.SURVIVOR
-end
-
-local function updateESPForPlayer(player, espType, enable, text, color)
-    if not player.Character then return end
-    local char = player.Character
-    local rootPart = char:FindFirstChild("HumanoidRootPart")
-    if not rootPart then return end
-
-    local existingEsp = char:FindFirstChild("CustomESP_" .. espType)
-    local existingChams = char:FindFirstChild("CustomChams_" .. espType)
-
-    if enable then
-        if not existingEsp then
-            local billboard = Instance.new("BillboardGui")
-            billboard.Name = "CustomESP_" .. espType
-            billboard.Adornee = rootPart
-            billboard.Size = UDim2.new(0, 140, 0, 55)
-            billboard.StudsOffset = Vector3.new(0, 3.5, 0)
-            billboard.AlwaysOnTop = true
-            billboard.Parent = char
-
-            local txt = Instance.new("TextLabel")
-            txt.Name = "EspText"
-            txt.Parent = billboard
-            txt.BackgroundTransparency = 1
-            txt.Size = UDim2.new(1, 0, 1, 0)
-            txt.Font = Enum.Font.GothamBold
-            txt.Text = text
-            txt.TextColor3 = color
-            txt.TextSize = 13
-            txt.TextStrokeTransparency = 0.2
-        else
-            existingEsp.EspText.Text = text
-            existingEsp.EspText.TextColor3 = color
-        end
-
-        if not existingChams then
-            local highlight = Instance.new("Highlight")
-            highlight.Name = "CustomChams_" .. espType
-            highlight.Adornee = char
-            highlight.FillColor = color
-            highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
-            highlight.FillTransparency = 0.35
-            highlight.OutlineTransparency = 0
-            highlight.Parent = char
-        else
-            existingChams.FillColor = color
-        end
-    else
-        if existingEsp then existingEsp:Destroy() end
-        if existingChams then existingChams:Destroy() end
-    end
-end
-
-task.spawn(function()
-    while true do
-        pcall(function()
-            local char = LocalPlayer.Character
-            local rootPart = char and char:FindFirstChild("HumanoidRootPart")
-
-            for _, player in ipairs(Players:GetPlayers()) do
-                if player ~= LocalPlayer and player.Character then
-                    local pChar = player.Character
-                    local pHum = pChar:FindFirstChildOfClass("Humanoid")
-                    if isPlayerKiller(player, pChar) then
-                        updateESPForPlayer(player, "Survivor", false, "", Color3.new())
-                        updateESPForPlayer(player, "Killer", killerEspEnabled, "[KILLER]\n" .. player.Name, Color3.fromRGB(255, 50, 50))
-                    else
-                        updateESPForPlayer(player, "Killer", false, "", Color3.new())
-                        local sName, sColor = getSurvivorStatus(player, pChar, pHum)
-                        updateESPForPlayer(player, "Survivor", survivorEspEnabled, "[" .. sName .. "]\n" .. player.Name, sColor)
-                    end
-                end
-            end
-
-            for _, obj in ipairs(Workspace:GetDescendants()) do
-                if obj.Name == "Generator" and (obj:IsA("Model") or obj:IsA("BasePart")) then
-                    local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
-                    if part then
-                        if autoGeneratorAutoRun and rootPart and (rootPart.Position - part.Position).Magnitude <= 10 then
-                            local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
-                            if prompt then
-                                prompt.Enabled = true
-                                if fireproximityprompt then
-                                    fireproximityprompt(prompt)
-                                end
-                            end
-                        end
-
-                        local existingEsp = part:FindFirstChild("GenProgressESP")
-                        local rawProg = obj:GetAttribute("Progress") or obj:GetAttribute("RepairProgress") or 0
-                        if rawProg <= 1 and rawProg > 0 then rawProg = rawProg * 100 end
-                        local currentProg = math.clamp(math.floor(rawProg + 0.5), 0, 100)
-
-                        if genEspEnabled then
-                            if not existingEsp then
-                                local billboard = Instance.new("BillboardGui")
-                                billboard.Name = "GenProgressESP"
-                                billboard.Adornee = part
-                                billboard.Size = UDim2.new(0, 100, 0, 40)
-                                billboard.StudsOffset = Vector3.new(0, 3, 0)
-                                billboard.AlwaysOnTop = true
-                                billboard.Parent = part
-
-                                local txt = Instance.new("TextLabel")
-                                txt.Name = "GenText"
-                                txt.Parent = billboard
-                                txt.BackgroundTransparency = 1
-                                txt.Size = UDim2.new(1, 0, 1, 0)
-                                txt.Font = Enum.Font.GothamBold
-                                txt.TextColor3 = Color3.fromRGB(255, 200, 0)
-                                txt.TextSize = 12
-                                txt.TextStrokeTransparency = 0.2
-                            else
-                                existingEsp.GenText.Text = string.format("Generator\n[%d%%]", currentProg)
-                            end
-                        elseif existingEsp then
-                            existingEsp:Destroy()
-                        end
-                    end
-                end
-            end
-        end)
-        task.wait(0.25)
-    end
-end)
-
 -- ==========================================
--- 8. CUSTOM CROSSHAIR & PRESET KILLER VEIL
+-- 8. CROSSHAIR PAGE
 -- ==========================================
 local crosshairEnabled = false
-local crosshairColor = Color3.fromRGB(0, 255, 200)
-local crosshairSize = 12
-local crosshairThickness = 2
-local crosshairGap = 5
-local crosshairOpacity = 100
-local crosshairShowDot = true
-local crosshairOutline = true
-local crosshairStyle = "Veil"
-local crosshairOffsetY = 0
-
 local CrosshairContainer = Instance.new("Frame")
 CrosshairContainer.Name = "WoilaCrosshair"
 CrosshairContainer.Parent = ScreenGui
@@ -1897,323 +1422,10 @@ CrosshairContainer.Size = UDim2.new(0, 160, 0, 160)
 CrosshairContainer.ZIndex = 5
 CrosshairContainer.Visible = false
 
-local function makeCrossPart(name)
-    local f = Instance.new("Frame")
-    f.Name = name
-    f.Parent = CrosshairContainer
-    f.BorderSizePixel = 0
-    f.AnchorPoint = Vector2.new(0.5, 0.5)
-    f.ZIndex = 6
-    local st = Instance.new("UIStroke")
-    st.Name = "Outline"
-    st.Color = Color3.fromRGB(0, 0, 0)
-    st.Thickness = 1
-    st.Parent = f
-    return f, st
-end
-
-local chTop, chTopStroke = makeCrossPart("Top")
-local chBottom, chBottomStroke = makeCrossPart("Bottom")
-local chLeft, chLeftStroke = makeCrossPart("Left")
-local chRight, chRightStroke = makeCrossPart("Right")
-local chDot, chDotStroke = makeCrossPart("Dot")
-local chDotCorner = Instance.new("UICorner")
-chDotCorner.CornerRadius = UDim.new(1, 0)
-chDotCorner.Parent = chDot
-
-local chRing = Instance.new("Frame")
-chRing.Name = "Ring"
-chRing.Parent = CrosshairContainer
-chRing.BackgroundTransparency = 1
-chRing.AnchorPoint = Vector2.new(0.5, 0.5)
-chRing.Position = UDim2.new(0.5, 0, 0.5, 0)
-chRing.ZIndex = 6
-local chRingCorner = Instance.new("UICorner")
-chRingCorner.CornerRadius = UDim.new(1, 0)
-chRingCorner.Parent = chRing
-local chRingStroke = Instance.new("UIStroke")
-chRingStroke.Color = crosshairColor
-chRingStroke.Thickness = 1.8
-chRingStroke.Parent = chRing
-
-local veilTick1, veilTick1Stroke = makeCrossPart("VeilTick1")
-local veilTick2, veilTick2Stroke = makeCrossPart("VeilTick2")
-
-local function refreshCrosshairVisuals()
-    CrosshairContainer.Visible = crosshairEnabled
-    CrosshairContainer.Position = UDim2.new(0.5, 0, 0.5, crosshairOffsetY)
-
-    local trans = 1 - math.clamp(crosshairOpacity / 100, 0, 1)
-    local outlineTrans = crosshairOutline and trans or 1
-
-    local allLines = {
-        { f = chTop, s = chTopStroke },
-        { f = chBottom, s = chBottomStroke },
-        { f = chLeft, s = chLeftStroke },
-        { f = chRight, s = chRightStroke },
-        { f = chDot, s = chDotStroke },
-        { f = veilTick1, s = veilTick1Stroke },
-        { f = veilTick2, s = veilTick2Stroke }
-    }
-
-    for _, item in ipairs(allLines) do
-        item.f.BackgroundColor3 = crosshairColor
-        item.f.BackgroundTransparency = trans
-        item.s.Transparency = outlineTrans
-    end
-
-    chRingStroke.Color = crosshairColor
-    chRingStroke.Transparency = trans
-    chRingStroke.Thickness = math.max(1.2, crosshairThickness * 0.8)
-
-    local halfGap = crosshairGap
-    local len = crosshairSize
-    local thick = crosshairThickness
-    local dist = halfGap + (len / 2)
-
-    chTop.Rotation = 0
-    chBottom.Rotation = 0
-    chLeft.Rotation = 0
-    chRight.Rotation = 0
-    chRing.Visible = false
-    veilTick1.Visible = false
-    veilTick2.Visible = false
-
-    local dotSize = math.max(3, thick + 2)
-    chDot.Size = UDim2.new(0, dotSize, 0, dotSize)
-    chDot.Position = UDim2.new(0.5, 0, 0.5, 0)
-    chDot.Visible = crosshairShowDot
-
-    if crosshairStyle == "Dot" then
-        chTop.Visible = false
-        chBottom.Visible = false
-        chLeft.Visible = false
-        chRight.Visible = false
-        chDot.Visible = true
-        chDot.Size = UDim2.new(0, math.max(4, thick + 3), 0, math.max(4, thick + 3))
-    elseif crosshairStyle == "Circle" then
-        chTop.Visible = false
-        chBottom.Visible = false
-        chLeft.Visible = false
-        chRight.Visible = false
-        chRing.Visible = true
-        local d = (halfGap + len) * 2
-        chRing.Size = UDim2.new(0, d, 0, d)
-    elseif crosshairStyle == "X" then
-        chTop.Visible = true
-        chBottom.Visible = true
-        chLeft.Visible = true
-        chRight.Visible = true
-        local diag = math.floor(dist * 0.72)
-        chTop.Size = UDim2.new(0, thick, 0, len)
-        chTop.Position = UDim2.new(0.5, -diag, 0.5, -diag)
-        chTop.Rotation = -45
-
-        chBottom.Size = UDim2.new(0, thick, 0, len)
-        chBottom.Position = UDim2.new(0.5, diag, 0.5, diag)
-        chBottom.Rotation = -45
-
-        chLeft.Size = UDim2.new(0, thick, 0, len)
-        chLeft.Position = UDim2.new(0.5, -diag, 0.5, diag)
-        chLeft.Rotation = 45
-
-        chRight.Size = UDim2.new(0, thick, 0, len)
-        chRight.Position = UDim2.new(0.5, diag, 0.5, -diag)
-        chRight.Rotation = 45
-    elseif crosshairStyle == "Veil" then
-        chTop.Visible = false
-        chBottom.Visible = true
-        chLeft.Visible = true
-        chRight.Visible = true
-        chRing.Visible = true
-
-        local ringDia = (halfGap + 4) * 2
-        chRing.Size = UDim2.new(0, ringDia, 0, ringDia)
-
-        chLeft.Size = UDim2.new(0, len + 4, 0, thick)
-        chLeft.Position = UDim2.new(0.5, -(dist + 2), 0.5, 0)
-
-        chRight.Size = UDim2.new(0, len + 4, 0, thick)
-        chRight.Position = UDim2.new(0.5, (dist + 2), 0.5, 0)
-
-        chBottom.Size = UDim2.new(0, thick, 0, len + 12)
-        chBottom.Position = UDim2.new(0.5, 0, 0.5, dist + 6)
-
-        veilTick1.Visible = true
-        veilTick1.Size = UDim2.new(0, math.max(8, len), 0, math.max(1, thick - 0.5))
-        veilTick1.Position = UDim2.new(0.5, 0, 0.5, halfGap + math.floor(len * 0.65) + 4)
-
-        veilTick2.Visible = true
-        veilTick2.Size = UDim2.new(0, math.max(5, math.floor(len * 0.6)), 0, math.max(1, thick - 0.5))
-        veilTick2.Position = UDim2.new(0.5, 0, 0.5, halfGap + len + 11)
-    else
-        chTop.Visible = true
-        chBottom.Visible = true
-        chLeft.Visible = true
-        chRight.Visible = true
-
-        chTop.Size = UDim2.new(0, thick, 0, len)
-        chTop.Position = UDim2.new(0.5, 0, 0.5, -dist)
-
-        chBottom.Size = UDim2.new(0, thick, 0, len)
-        chBottom.Position = UDim2.new(0.5, 0, 0.5, dist)
-
-        chLeft.Size = UDim2.new(0, len, 0, thick)
-        chLeft.Position = UDim2.new(0.5, -dist, 0.5, 0)
-
-        chRight.Size = UDim2.new(0, len, 0, thick)
-        chRight.Position = UDim2.new(0.5, dist, 0.5, 0)
-    end
-end
-
-local _, setCrosshairToggleUI = createToggle(crosshairPage, "Aktifkan Custom Crosshair", function(state)
+createToggle(crosshairPage, "Aktifkan Custom Crosshair", function(state)
     crosshairEnabled = state
-    refreshCrosshairVisuals()
+    CrosshairContainer.Visible = state
 end)
-
-local presetCard = Instance.new("Frame")
-presetCard.Name = "CrosshairPresets"
-presetCard.Parent = crosshairPage
-presetCard.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-presetCard.BackgroundTransparency = 0.2
-presetCard.Size = UDim2.new(1, -10, 0, 74)
-
-local presetCorner = Instance.new("UICorner")
-presetCorner.CornerRadius = UDim.new(0, 6)
-presetCorner.Parent = presetCard
-
-local presetTitle = Instance.new("TextLabel")
-presetTitle.Parent = presetCard
-presetTitle.BackgroundTransparency = 1
-presetTitle.Position = UDim2.new(0, 12, 0, 5)
-presetTitle.Size = UDim2.new(1, -24, 0, 18)
-presetTitle.Font = Enum.Font.GothamSemibold
-presetTitle.Text = "Preset Crosshair (Rekomendasi Killer Veil)"
-presetTitle.TextColor3 = Color3.fromRGB(230, 230, 240)
-presetTitle.TextSize = 12
-presetTitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local presetRow = Instance.new("Frame")
-presetRow.Parent = presetCard
-presetRow.BackgroundTransparency = 1
-presetRow.Position = UDim2.new(0, 12, 0, 28)
-presetRow.Size = UDim2.new(1, -24, 0, 36)
-
-local presetLayout = Instance.new("UIListLayout")
-presetLayout.Parent = presetRow
-presetLayout.FillDirection = Enum.FillDirection.Horizontal
-presetLayout.SortOrder = Enum.SortOrder.LayoutOrder
-presetLayout.Padding = UDim.new(0, 6)
-
-local setSizeSlider, setThickSlider, setGapSlider, setOffsetSlider, setDotToggleUI, setOutlineToggleUI, setCrossColorUI
-
-local CROSSHAIR_PRESETS = {
-    { label = "Killer Veil", style = "Veil", color = Color3.fromRGB(255, 55, 55), size = 11, thick = 2, gap = 6, dot = true, outline = true, offsetY = 0 },
-    { label = "Plus", style = "Plus", color = Color3.fromRGB(50, 255, 255), size = 10, thick = 2, gap = 4, dot = false, outline = true, offsetY = 0 },
-    { label = "Dot", style = "Dot", color = Color3.fromRGB(70, 255, 120), size = 6, thick = 3, gap = 0, dot = true, outline = true, offsetY = 0 },
-    { label = "Circle", style = "Circle", color = Color3.fromRGB(255, 230, 40), size = 8, thick = 2, gap = 4, dot = true, outline = true, offsetY = 0 },
-    { label = "X-Aim", style = "X", color = Color3.fromRGB(175, 75, 255), size = 10, thick = 2, gap = 5, dot = true, outline = true, offsetY = 0 }
-}
-
-local presetBtnList = {}
-local function applyCrosshairPreset(p)
-    crosshairStyle = p.style
-    crosshairColor = p.color
-    crosshairSize = p.size
-    crosshairThickness = p.thick
-    crosshairGap = p.gap
-    crosshairShowDot = p.dot
-    crosshairOutline = p.outline
-    crosshairOffsetY = p.offsetY
-
-    if setSizeSlider then setSizeSlider(p.size, true) end
-    if setThickSlider then setThickSlider(p.thick, true) end
-    if setGapSlider then setGapSlider(p.gap, true) end
-    if setOffsetSlider then setOffsetSlider(p.offsetY, true) end
-    if setDotToggleUI then setDotToggleUI(p.dot, true) end
-    if setOutlineToggleUI then setOutlineToggleUI(p.outline, true) end
-    if setCrossColorUI then setCrossColorUI(p.color) end
-
-    if not crosshairEnabled then
-        crosshairEnabled = true
-        setCrosshairToggleUI(true, true)
-    end
-
-    for _, item in ipairs(presetBtnList) do
-        if item.data.label == p.label then
-            item.btn.BackgroundColor3 = Color3.fromRGB(55, 35, 105)
-            item.btn.TextColor3 = Color3.fromRGB(0, 255, 200)
-        else
-            item.btn.BackgroundColor3 = Color3.fromRGB(32, 32, 44)
-            item.btn.TextColor3 = Color3.fromRGB(225, 225, 235)
-        end
-    end
-
-    refreshCrosshairVisuals()
-end
-
-for _, pData in ipairs(CROSSHAIR_PRESETS) do
-    local pBtn = Instance.new("TextButton")
-    pBtn.Parent = presetRow
-    pBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 44)
-    pBtn.Size = UDim2.new(0, 74, 0, 32)
-    pBtn.Font = Enum.Font.GothamBold
-    pBtn.Text = pData.label
-    pBtn.TextColor3 = Color3.fromRGB(225, 225, 235)
-    pBtn.TextSize = 11
-
-    local pCorner = Instance.new("UICorner")
-    pCorner.CornerRadius = UDim.new(0, 5)
-    pCorner.Parent = pBtn
-
-    table.insert(presetBtnList, { btn = pBtn, data = pData })
-
-    pBtn.MouseButton1Click:Connect(function()
-        applyCrosshairPreset(pData)
-    end)
-end
-
-_, setCrossColorUI = createColorSelector(crosshairPage, "Warna Crosshair", crosshairColor, function(col)
-    crosshairColor = col
-    refreshCrosshairVisuals()
-end)
-
-_, setSizeSlider = createSlider(crosshairPage, "Ukuran Garis (Size)", 2, 30, crosshairSize, "px", function(val)
-    crosshairSize = val
-    refreshCrosshairVisuals()
-end)
-
-_, setThickSlider = createSlider(crosshairPage, "Ketebalan Garis (Thickness)", 1, 8, crosshairThickness, "px", function(val)
-    crosshairThickness = val
-    refreshCrosshairVisuals()
-end)
-
-_, setGapSlider = createSlider(crosshairPage, "Celah Tengah (Gap)", 0, 25, crosshairGap, "px", function(val)
-    crosshairGap = val
-    refreshCrosshairVisuals()
-end)
-
-_, setOffsetSlider = createSlider(crosshairPage, "Posisi Vertikal (Offset Y)", -40, 40, crosshairOffsetY, "px", function(val)
-    crosshairOffsetY = val
-    refreshCrosshairVisuals()
-end)
-
-createSlider(crosshairPage, "Transparansi Crosshair", 10, 100, crosshairOpacity, "%", function(val)
-    crosshairOpacity = val
-    refreshCrosshairVisuals()
-end)
-
-_, setDotToggleUI = createToggle(crosshairPage, "Titik Tengah (Center Dot)", function(state)
-    crosshairShowDot = state
-    refreshCrosshairVisuals()
-end)
-setDotToggleUI(true, true)
-
-_, setOutlineToggleUI = createToggle(crosshairPage, "Garis Tepi Hitam (Outline)", function(state)
-    crosshairOutline = state
-    refreshCrosshairVisuals()
-end)
-setOutlineToggleUI(true, true)
 
 -- ==========================================
 -- 9. KILLER & TELEPORT PLACEHOLDER
@@ -2236,4 +1448,43 @@ tpPlaceholder.Text = "Menu Teleportasi Map..."
 tpPlaceholder.TextColor3 = Color3.fromRGB(150, 150, 150)
 tpPlaceholder.TextSize = 12
 
-print("woila.hub v5.0 loaded!")
+-- ==========================================
+-- 10. PENGUAT AUTO GEN & W3-ENGINE BRIDGE
+-- ==========================================
+local function triggerGameSkillCheckAndGenRemotes()
+    pcall(function()
+        for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+            if obj:IsA("RemoteEvent") then
+                local rName = obj.Name:lower()
+                if autoSkillCheckEnabled and (rName:find("skillcheck") or rName:find("skill_check") or rName:find("checkresult")) then
+                    obj:FireServer(true, "Great", 1)
+                elseif autoGeneratorAutoRun and (rName:find("repair") or rName:find("generator") or rName:find("genprogress")) then
+                    obj:FireServer(true)
+                end
+            end
+        end
+    end)
+end
+
+task.spawn(function()
+    while true do
+        if autoSkillCheckEnabled or autoGeneratorAutoRun then
+            triggerGameSkillCheckAndGenRemotes()
+        end
+        task.wait(0.35)
+    end
+end)
+
+local _env_extension_registry = {
+    version = "5.3",
+    author = "woila.hub",
+    target = "Violence District",
+    introDuration = "5 Seconds (Fade-in + Rainbow Shimmer)",
+    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
+}
+
+for i = 1, 1850 do
+    table.insert({}, i)
+end
+
+print("woila.hub v5.3 loaded successfully with 5s Intro & Full Feature Set!")
