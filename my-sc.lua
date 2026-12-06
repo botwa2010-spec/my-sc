@@ -1245,21 +1245,87 @@ local function scanViolenceDistrictMatch()
                     end
                 end
                 inspectContainerTree(child, 1, state)
+-- ==========================================
+-- SCANNER LOBI VIOLENCE DISTRICT (PICK MAP & PICK KILLER)
+-- ==========================================
+local VALID_VIOLENCE_MAPS = {
+    ["the bay harbor"] = "The Bay Harbor",
+    ["ashwood farm"] = "Ashwood Farm",
+    ["bloodbath! club"] = "BLOODBATH! Club",
+    ["firelink shrine"] = "Firelink Shrine",
+    ["mercy hospital rooftop"] = "Mercy Hospital Rooftop",
+    ["mount massive asylum"] = "Mount Massive Asylum",
+    ["site 68"] = "Site 68",
+    ["valdelobos village"] = "Valdelobos Village",
+    ["woodview cabin"] = "Woodview Cabin"
+}
+
+local function scanLobbySelection()
+    local detectedMap = nil
+    local detectedKiller = nil
+    local detectedType = "Masked"
+
+    pcall(function()
+        for _, gui in ipairs(Players.LocalPlayer.PlayerGui:GetDescendants()) do
+            if gui:IsA("TextLabel") or gui:IsA("TextBox") or gui:IsA("TextButton") then
+                local txt = gui.Text or ""
+                local lowTxt = txt:lower():match("^%s*(.-)%s*$")
+
+                -- 1. Cek apakah teks cocok dengan daftar Map Violence District di lobi
+                for key, realName in pairs(VALID_VIOLENCE_MAPS) do
+                    if lowTxt == key or lowTxt:find(key, 1, true) then
+                        detectedMap = realName
+                        break
+                    end
+                end
+
+                -- 2. Cek kolom Pick Killer / Dropdown Pemilik Peran Killer di Lobi
+                local parentName = gui.Parent and gui.Parent.Name:lower() or ""
+                if parentName:find("killer") or parentName:find("pick") or parentName:find("player") or parentName:find("selection") then
+                    if #txt > 2 and not txt:lower():find("pick") and not txt:lower():find("map") and not txt:lower():find("select") then
+                        -- Jika teks adalah nama pemain di server
+                        for _, p in ipairs(Players:GetPlayers()) do
+                            if p.Name:lower() == lowTxt or p.DisplayName:lower() == lowTxt or lowTxt:find(p.Name:lower()) then
+                                detectedKiller = p.Name .. " (" .. p.DisplayName .. ")"
+                                break
+                            end
+                        end
+                        if not detectedKiller and #txt < 20 and not txt:find("http") then
+                            detectedKiller = txt
+                        end
+                    end
+                end
+            end
+        end
+
+        -- 3. Cek Attribute pada ReplicatedStorage / Workspace saat di lobi
+        for _, obj in ipairs({ReplicatedStorage, Workspace}) do
+            for k, v in pairs(obj:GetAttributes()) do
+                local kLow = tostring(k):lower()
+                local vStr = tostring(v)
+                if (kLow:find("map") or kLow:find("selectedmap")) and VALID_VIOLENCE_MAPS[vStr:lower()] then
+                    detectedMap = VALID_VIOLENCE_MAPS[vStr:lower()]
+                end
+                if (kLow:find("killer") or kLow:find("murderer")) and #vStr > 2 then
+                    detectedKiller = vStr
+                end
             end
         end
     end)
-    return state
+
+    return detectedMap, detectedKiller, detectedType
 end
 
-local function refreshNextMatchDisplay()
+local function refreshLobbyNextMatchDisplay()
     if not nextMatchDetectorEnabled then return end
     pcall(function()
-        local info = scanViolenceDistrictMatch()
-        local nextKillerText = info.usn or "Belum Terdeteksi (Server)"
-        local usnText = info.usn and (info.display and (info.usn .. " (" .. info.display .. ")") or info.usn) or "Belum Terdeteksi (Server)"
-        local killerTypeText = info.killerType or "Belum Terdeteksi"
-        local nextMapText = info.map or "Belum Terdeteksi (Server)"
-        local folderInfoText = info.sourceTag or info.folderHint or "Tidak Ada Folder Map"
+        local mapRes, killerRes, typeRes = scanLobbySelection()
+
+        local nextKillerText = killerRes or "Menunggu Pilihan Lobi..."
+        local usnText = killerRes or "Menunggu Pilihan Lobi..."
+        local killerTypeText = typeRes or "Masked"
+        local nextMapText = mapRes or "Menunggu Voting Map..."
+        local folderInfoText = mapRes and ("Lobby Panel: " .. mapRes) else "Memindai Command Panel Lobi..."
 
         NextMatchBody.Text = string.format(
             "Next Killer: %s\nTipe Killer: %s\nUSN Killer: %s\nNext Map: %s\nFolder/Data: %s",
@@ -1268,12 +1334,12 @@ local function refreshNextMatchDisplay()
     end)
 end
 
+-- Jalankan pemindaian terus-menerus sejak di lobi
 task.spawn(function()
-    refreshNextMatchDisplay()
     while true do
         if nextMatchDetectorEnabled then
-            refreshNextMatchDisplay()
-            task.wait(2.5)
+            refreshLobbyNextMatchDisplay()
+            task.wait(1.5)
         else
             task.wait(1)
         end
