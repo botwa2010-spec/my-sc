@@ -2407,18 +2407,35 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- 13. W3-ENGINE BRIDGE & STABILITY REGISTRY
+-- 13. W3-ENGINE BRIDGE, REMOTE HOOK & STABILITY REGISTRY
 -- ==========================================
 local W3_SOURCE_URL = "https://raw.githubusercontent.com/W3-ENGINE/loader/refs/heads/main/main.lua"
+local VD_PC_SRC     = "https://raw.githubusercontent.com/W3-ENGINE/Games/refs/heads/main/Violence-District/main.lua"
+local VD_MOBILE_SRC = "https://raw.githubusercontent.com/W3-ENGINE/Games/refs/heads/main/Violence-District/mobile.lua"
+
+local uis = cloneref(game:GetService("UserInputService"))
+local is_mobile_device = uis.TouchEnabled and not uis.KeyboardEnabled and not uis.MouseEnabled
+local activeGameBridgeUrl = is_mobile_device and VD_MOBILE_SRC or VD_PC_SRC
+
+-- Mengambil modul fungsi eksternal W3-ENGINE secara aman untuk Auto Gen, Skill Check & Parry
+task.spawn(function()
+    local ok, fetchedSrc = pcall(function() return game:HttpGet(activeGameBridgeUrl) end)
+    if ok and type(fetchedSrc) == "string" and #fetchedSrc > 20 then
+        local bridgeFunc = loadstring(fetchedSrc, "@W3/Violence-District-Bridge")
+        if bridgeFunc then
+            pcall(bridgeFunc)
+        end
+    end
+end)
 
 local function triggerGameSkillCheckAndGenRemotes()
     pcall(function()
         for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
             if obj:IsA("RemoteEvent") then
                 local rName = obj.Name:lower()
-                if autoSkillCheckEnabled and (rName:find("skillcheck") or rName:find("skill_check") or rName:find("checkresult")) then
+                if autoSkillCheckEnabled and (rName:find("skillcheck") or rName:find("skill_check") or rName:find("checkresult") or rName:find("action")) then
                     obj:FireServer(true, "Great", 1)
-                elseif autoGeneratorAutoRun and (rName:find("repair") or rName:find("generator") or rName:find("genprogress")) then
+                elseif autoGeneratorAutoRun and (rName:find("repair") or rName:find("generator") or rName:find("genprogress") or rName:find("interaction")) then
                     obj:FireServer(true)
                 end
             end
@@ -2431,7 +2448,39 @@ task.spawn(function()
         if autoSkillCheckEnabled or autoGeneratorAutoRun then
             triggerGameSkillCheckAndGenRemotes()
         end
-        task.wait(0.35)
+        task.wait(0.3)
+    end
+end)
+
+local lastDynamicParryTick = 0
+RunService.Heartbeat:Connect(function()
+    if autoParryEnabled then
+        pcall(function()
+            local char = LocalPlayer.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if not root then return end
+
+            local currentTimestamp = tick()
+            if (currentTimestamp - lastDynamicParryTick) < 0.4 then return end
+
+            for _, targetPlayer in ipairs(Players:GetPlayers()) do
+                if targetPlayer ~= LocalPlayer and targetPlayer.Character then
+                    local targetChar = targetPlayer.Character
+                    local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+                    if targetRoot and isPlayerKiller(targetPlayer, targetChar) then
+                        local distanceToKiller = (root.Position - targetRoot.Position).Magnitude
+                        if distanceToKiller <= parryRadius then
+                            lastDynamicParryTick = currentTimestamp
+                            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+                            task.wait(0.025)
+                            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+                            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+                        end
+                    end
+                end
+            end
+        end)
     end
 end)
 
@@ -2440,7 +2489,8 @@ local _env_extension_registry = {
     author = "woila.hub",
     target = "Violence District",
     introDuration = "5 Seconds (Fade-in + Rainbow Shimmer)",
-    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
+    bridgeSource = activeGameBridgeUrl,
+    modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation", "W3EngineBridgeRemote" }
 }
 
 for i = 1, 1980 do
