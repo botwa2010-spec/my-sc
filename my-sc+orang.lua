@@ -18,9 +18,9 @@ local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
-local CUSTOM_LOGO_URL = "https://raw.githubusercontent.com/botwa2010-spec/my-sc/refs/heads/main/1794897535653.jpg"
+local CUSTOM_LOGO_URL = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub%20Neon%20Cyberpunk.png"
 local FALLBACK_LOGO_ID = "rbxassetid://1000753187"
-local CREDIT_TEXT = "my-sc woila"
+local CREDIT_TEXT = "my-waguri-hub"
 
 local function resolveCustomLogo()
     if getcustomasset and (request or http_request or (syn and syn.request) or game.HttpGet) then
@@ -55,7 +55,7 @@ local CUSTOM_LOGO_ID = resolveCustomLogo()
 -- 1. SETUP UI UTAMA & INTRO ANIMASI 5 DETIK
 -- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "WoilaHubCompleteUI"
+ScreenGui.Name = "WaguriHubCompleteUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 
