@@ -1,8 +1,10 @@
 -- ==============================================================================
--- waguri-hub v5.5 - FULL SCRIPT (INTRO + ALL FEATURES + KILLER & TELEPORT)
+-- waguri-hub v5.5 - FULL SCRIPT (SAFE EXECUTOR + INTRO + ALL FEATURES)
 -- ==============================================================================
 if not game:IsLoaded() then
-    pcall(function() game.Loaded:Wait() end)
+    pcall(function()
+        game.Loaded:Wait()
+    end)
 end
 
 local Players = game:GetService("Players")
@@ -17,17 +19,47 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local TweenService = game:GetService("TweenService")
 
+local function isCallable(fn)
+    local t = type(fn)
+    if t == "function" then
+        return true
+    end
+    if t == "table" then
+        local mt = getmetatable(fn)
+        return mt and type(mt.__call) == "function"
+    end
+    return false
+end
+
+local function safeCall(fn, ...)
+    if not isCallable(fn) then
+        return false, nil
+    end
+    return pcall(fn, ...)
+end
+
 local LocalPlayer = Players.LocalPlayer
-while not LocalPlayer do
-    Players.PlayerAdded:Wait()
+if not LocalPlayer then
+    pcall(function()
+        LocalPlayer = Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+    end)
     LocalPlayer = Players.LocalPlayer
 end
 
+if not LocalPlayer then
+    repeat
+        task.wait(0.1)
+        LocalPlayer = Players.LocalPlayer
+    until LocalPlayer ~= nil
+end
+
 local Camera = Workspace.CurrentCamera
-Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-    if Workspace.CurrentCamera then
-        Camera = Workspace.CurrentCamera
-    end
+pcall(function()
+    Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+        if Workspace.CurrentCamera then
+            Camera = Workspace.CurrentCamera
+        end
+    end)
 end)
 
 local CUSTOM_LOGO_URL = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub%20Neon%20Cyberpunk.png"
@@ -35,20 +67,41 @@ local FALLBACK_LOGO_ID = "rbxassetid://1000753187"
 local CREDIT_TEXT = "my-waguri-hub"
 
 local function resolveCustomLogo()
-    if getcustomasset and writefile and (request or http_request or (syn and syn.request) or game.HttpGet) then
+    local reqFn = nil
+    if isCallable(request) then
+        reqFn = request
+    elseif isCallable(http_request) then
+        reqFn = http_request
+    elseif type(syn) == "table" and isCallable(syn.request) then
+        reqFn = syn.request
+    end
+
+    if isCallable(getcustomasset) and isCallable(writefile) and (reqFn or isCallable(game.HttpGet)) then
         local ok, assetId = pcall(function()
             local body = nil
-            local reqFn = request or http_request or (syn and syn.request)
             if reqFn then
-                local resp = reqFn({ Url = CUSTOM_LOGO_URL, Method = "GET" })
-                body = resp and (resp.Body or resp.body)
-            elseif game.HttpGet then
-                body = game:HttpGet(CUSTOM_LOGO_URL)
+                local rOk, resp = safeCall(reqFn, { Url = CUSTOM_LOGO_URL, Method = "GET" })
+                if rOk and type(resp) == "table" then
+                    body = resp.Body or resp.body
+                end
+            elseif isCallable(game.HttpGet) then
+                local gOk, res = pcall(function()
+                    return game:HttpGet(CUSTOM_LOGO_URL)
+                end)
+                if gOk then
+                    body = res
+                end
             end
-            if body and #body > 0 then
+
+            if type(body) == "string" and #body > 0 then
                 local fileName = "waguri_custom_logo.jpg"
-                writefile(fileName, body)
-                return getcustomasset(fileName)
+                local wOk = safeCall(writefile, fileName, body)
+                if wOk then
+                    local cOk, asset = safeCall(getcustomasset, fileName)
+                    if cOk and asset then
+                        return asset
+                    end
+                end
             end
             return nil
         end)
@@ -77,33 +130,39 @@ ScreenGui.IgnoreGuiInset = true
 ScreenGui.DisplayOrder = 999999
 
 local function attachGui(gui)
+    if not gui then return end
     local attached = false
-    if type(gethui) == "function" then
-        pcall(function()
-            local hui = gethui()
-            if hui then
+    if isCallable(gethui) then
+        local hOk, hui = safeCall(gethui)
+        if hOk and hui then
+            local pOk = pcall(function()
                 gui.Parent = hui
+            end)
+            if pOk and gui.Parent == hui then
                 attached = true
             end
-        end)
+        end
     end
     if not attached then
-        pcall(function()
+        local cOk = pcall(function()
             gui.Parent = CoreGui
-            attached = true
         end)
+        if cOk and gui.Parent == CoreGui then
+            attached = true
+        end
     end
     if not attached or not gui.Parent then
         local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 5)
         if pg then
-            gui.Parent = pg
+            pcall(function()
+                gui.Parent = pg
+            end)
         end
     end
 end
 
 attachGui(ScreenGui)
 
--- Layar Intro Animasi 5 Detik
 local IntroCover = Instance.new("Frame")
 IntroCover.Name = "IntroCover"
 IntroCover.Parent = ScreenGui
@@ -215,7 +274,6 @@ MainStroke.Color = Color3.fromRGB(140, 60, 255)
 MainStroke.Thickness = 1.5
 MainStroke.Parent = MainFrame
 
--- Jalankan Animasi Intro Selama 5 Detik
 task.spawn(function()
     local introPhase = 0
     local rainbowConn = RunService.RenderStepped:Connect(function(dt)
@@ -413,7 +471,6 @@ StatsLabel.TextColor3 = Color3.fromRGB(0, 255, 200)
 StatsLabel.TextSize = 10
 StatsLabel.TextXAlignment = Enum.TextXAlignment.Left
 
--- Floating FPS & Ping
 local floatingStatsEnabled = false
 local FloatingStatsFrame = Instance.new("Frame")
 FloatingStatsFrame.Name = "FloatingFpsPing"
@@ -447,7 +504,6 @@ FloatingStatsText.TextColor3 = Color3.fromRGB(0, 255, 200)
 FloatingStatsText.TextSize = 11
 FloatingStatsText.ZIndex = 11
 
--- Floating Next Match Detector
 local nextMatchDetectorEnabled = true
 local NextMatchFrame = Instance.new("Frame")
 NextMatchFrame.Name = "FloatingNextMatch"
@@ -612,8 +668,8 @@ local function createToggle(page, title, callback)
             btn.TextColor3 = Color3.fromRGB(255, 100, 100)
             btn.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
         end
-        if not skipCallback then
-            callback(state)
+        if not skipCallback and isCallable(callback) then
+            pcall(callback, state)
         end
     end
 
@@ -671,8 +727,8 @@ local function createSlider(page, title, minVal, maxVal, defaultVal, suffix, onC
         local relX = math.clamp((clamped - minVal) / math.max(1, (maxVal - minVal)), 0, 1)
         sliderFill.Size = UDim2.new(relX, 0, 1, 0)
         sLabel.Text = string.format("%s: %d %s", title, clamped, suffix)
-        if not skipCallback then
-            onChanged(clamped)
+        if not skipCallback and isCallable(onChanged) then
+            pcall(onChanged, clamped)
         end
     end
 
@@ -682,7 +738,9 @@ local function createSlider(page, title, minVal, maxVal, defaultVal, suffix, onC
         sliderFill.Size = UDim2.new(relX, 0, 1, 0)
         local val = math.floor(minVal + relX * (maxVal - minVal) + 0.5)
         sLabel.Text = string.format("%s: %d %s", title, val, suffix)
-        onChanged(val)
+        if isCallable(onChanged) then
+            pcall(onChanged, val)
+        end
     end
 
     sliderBar.InputBegan:Connect(function(input)
@@ -783,7 +841,9 @@ local function createColorSelector(page, title, initialColor, onSelectColor)
 
         swatchBtn.MouseButton1Click:Connect(function()
             applyColorUI(preset.color)
-            onSelectColor(preset.color, preset.name)
+            if isCallable(onSelectColor) then
+                pcall(onSelectColor, preset.color, preset.name)
+            end
         end)
     end
 
@@ -903,11 +963,11 @@ local function clearFlyObjects(char)
     if rootPart then
         local g = rootPart:FindFirstChild("WaguriFlyGyro")
         local v = rootPart:FindFirstChild("WaguriFlyVel")
-        if g then g:Destroy() end
-        if v then v:Destroy() end
+        if g then pcall(function() g:Destroy() end) end
+        if v then pcall(function() v:Destroy() end) end
     end
     if humanoid then
-        humanoid.PlatformStand = false
+        pcall(function() humanoid.PlatformStand = false end)
     end
 end
 
@@ -1152,7 +1212,6 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- Scanner Next Match (Lobby & In-Game)
 local VALID_VIOLENCE_MAPS = {
     ["the bay harbor"] = "The Bay Harbor",
     ["ashwood farm"] = "Ashwood Farm",
@@ -1171,36 +1230,39 @@ local function scanLobbySelection()
     local detectedType = "Masked"
 
     pcall(function()
-        for _, gui in ipairs(LocalPlayer.PlayerGui:GetDescendants()) do
-            if gui:IsA("TextLabel") or gui:IsA("TextBox") or gui:IsA("TextButton") then
-                local txt = gui.Text or ""
-                local lowTxt = txt:lower():match("^%s*(.-)%s*$")
+        local pg = LocalPlayer:FindFirstChild("PlayerGui")
+        if pg then
+            for _, gui in ipairs(pg:GetDescendants()) do
+                if gui:IsA("TextLabel") or gui:IsA("TextBox") or gui:IsA("TextButton") then
+                    local txt = gui.Text or ""
+                    local lowTxt = txt:lower():match("^%s*(.-)%s*$")
 
-                for key, realName in pairs(VALID_VIOLENCE_MAPS) do
-                    if lowTxt == key or lowTxt:find(key, 1, true) then
-                        detectedMap = realName
-                        break
-                    end
-                end
-
-                local parentName = gui.Parent and gui.Parent.Name:lower() or ""
-                if parentName:find("killer") or parentName:find("pick") or parentName:find("player") or parentName:find("selection") then
-                    if #txt > 2 and not txt:lower():find("pick") and not txt:lower():find("map") and not txt:lower():find("select") then
-                        for _, p in ipairs(Players:GetPlayers()) do
-                            if p.Name:lower() == lowTxt or p.DisplayName:lower() == lowTxt or lowTxt:find(p.Name:lower()) then
-                                detectedKiller = p.Name .. " (" .. p.DisplayName .. ")"
-                                break
-                            end
+                    for key, realName in pairs(VALID_VIOLENCE_MAPS) do
+                        if lowTxt == key or lowTxt:find(key, 1, true) then
+                            detectedMap = realName
+                            break
                         end
-                        if not detectedKiller and #txt < 20 and not txt:find("http") then
-                            detectedKiller = txt
+                    end
+
+                    local parentName = gui.Parent and gui.Parent.Name:lower() or ""
+                    if parentName:find("killer") or parentName:find("pick") or parentName:find("player") or parentName:find("selection") then
+                        if #txt > 2 and not txt:lower():find("pick") and not txt:lower():find("map") and not txt:lower():find("select") then
+                            for _, p in ipairs(Players:GetPlayers()) do
+                                if p.Name:lower() == lowTxt or p.DisplayName:lower() == lowTxt or lowTxt:find(p.Name:lower()) then
+                                    detectedKiller = p.Name .. " (" .. p.DisplayName .. ")"
+                                    break
+                                end
+                            end
+                            if not detectedKiller and #txt < 20 and not txt:find("http") then
+                                detectedKiller = txt
+                            end
                         end
                     end
                 end
             end
         end
 
-        for _, obj in ipairs({ReplicatedStorage, Workspace}) do
+        for _, obj in ipairs({ ReplicatedStorage, Workspace }) do
             for k, v in pairs(obj:GetAttributes()) do
                 local kLow = tostring(k):lower()
                 local vStr = tostring(v)
@@ -1221,7 +1283,6 @@ local function refreshLobbyNextMatchDisplay()
     if not nextMatchDetectorEnabled then return end
     pcall(function()
         local mapRes, killerRes, typeRes = scanLobbySelection()
-
         local nextKillerText = killerRes or "Menunggu Pilihan Lobi..."
         local usnText = killerRes or "Menunggu Pilihan Lobi..."
         local killerTypeText = typeRes or "Masked"
@@ -1373,7 +1434,8 @@ end)
 
 RunService.RenderStepped:Connect(function()
     if godModeEnabled then
-        sanitizeInjuryAndFallState(LocalPlayer.Character, LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart"), LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid"))
+        local c = LocalPlayer.Character
+        sanitizeInjuryAndFallState(c, c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid"))
     end
 end)
 
@@ -1428,8 +1490,12 @@ end
 
 local function applyAggressiveFpsBoost(enable)
     pcall(function()
-        if setfpscap then setfpscap(enable and 144 or 60) end
-        pcall(function() settings().Rendering.QualityLevel = enable and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic end)
+        if isCallable(setfpscap) then
+            safeCall(setfpscap, enable and 144 or 60)
+        end
+        pcall(function()
+            settings().Rendering.QualityLevel = enable and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic
+        end)
         Lighting.GlobalShadows = not enable
         Lighting.FogEnd = enable and 100000 or Lighting.FogEnd
         if enable then
@@ -1509,25 +1575,30 @@ end)
 
 RunService.RenderStepped:Connect(function()
     if fullbrightEnabled then
-        Lighting.Brightness = 2
-        Lighting.ClockTime = 14
-        Lighting.FogEnd = 100000
-        Lighting.GlobalShadows = false
-        Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+        pcall(function()
+            Lighting.Brightness = 2
+            Lighting.ClockTime = 14
+            Lighting.FogEnd = 100000
+            Lighting.GlobalShadows = false
+            Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+        end)
     end
 end)
 
 local function isPlayerKiller(player, character)
     if player.Team and player.Team.Name:lower():find("killer") then return true end
-    for _, item in ipairs(character:GetChildren()) do
-        if item:IsA("Tool") and (item.Name:lower():find("knife") or item.Name:lower():find("bat") or item.Name:lower():find("weapon")) then
-            return true
+    if character then
+        for _, item in ipairs(character:GetChildren()) do
+            if item:IsA("Tool") and (item.Name:lower():find("knife") or item.Name:lower():find("bat") or item.Name:lower():find("weapon")) then
+                return true
+            end
         end
     end
     return false
 end
 
 local function isExactBoolTrue(obj, names)
+    if not obj then return false end
     for _, name in ipairs(names) do
         local attr = obj:GetAttribute(name)
         if typeof(attr) == "boolean" and attr == true then return true end
@@ -1537,7 +1608,7 @@ local function isExactBoolTrue(obj, names)
     return false
 end
 
-local function isCharacterAttachedToHook(character, rootPart, humanoid)
+local function isCharacterAttachedToHook(character, rootPart)
     if isExactBoolTrue(character, { "Hooked", "IsHooked", "OnHook" }) then return true end
     if rootPart then
         for _, joint in ipairs(rootPart:GetJoints()) do
@@ -1551,7 +1622,7 @@ end
 
 local function getSurvivorStatus(player, character, humanoid)
     local rootPart = character:FindFirstChild("HumanoidRootPart")
-    if isCharacterAttachedToHook(character, rootPart, humanoid) then return "HOOKED", survivorColors.HOOKED end
+    if isCharacterAttachedToHook(character, rootPart) then return "HOOKED", survivorColors.HOOKED end
     local isDowned = isExactBoolTrue(character, { "Downed", "IsDowned", "Knocked" }) or isExactBoolTrue(player, { "Downed", "IsDowned" })
     if not isDowned and humanoid then
         if humanoid.Health > 0 and humanoid.Health <= 15 then isDowned = true
@@ -1609,8 +1680,8 @@ local function updateESPForPlayer(player, espType, enable, text, color)
             existingChams.FillColor = color
         end
     else
-        if existingEsp then existingEsp:Destroy() end
-        if existingChams then existingChams:Destroy() end
+        if existingEsp then pcall(function() existingEsp:Destroy() end) end
+        if existingChams then pcall(function() existingChams:Destroy() end) end
     end
 end
 
@@ -1661,7 +1732,7 @@ task.spawn(function()
                                 existingEsp.GenText.Text = string.format("Generator\n[%d%%]", currentProg)
                             end
                         elseif existingEsp then
-                            existingEsp:Destroy()
+                            pcall(function() existingEsp:Destroy() end)
                         end
                     end
                 end
@@ -1849,16 +1920,16 @@ local CROSSHAIR_PRESETS = {
 local presetBtnList = {}
 local function applyCrosshairPreset(p)
     crosshairStyle = p.style crosshairColor = p.color crosshairSize = p.size crosshairThickness = p.thick crosshairGap = p.gap crosshairShowDot = p.dot crosshairOutline = p.outline crosshairOffsetY = p.offsetY
-    if setSizeSlider then setSizeSlider(p.size, true) end
-    if setThickSlider then setThickSlider(p.thick, true) end
-    if setGapSlider then setGapSlider(p.gap, true) end
-    if setOffsetSlider then setOffsetSlider(p.offsetY, true) end
-    if setDotToggleUI then setDotToggleUI(p.dot, true) end
-    if setOutlineToggleUI then setOutlineToggleUI(p.outline, true) end
-    if setCrossColorUI then setCrossColorUI(p.color) end
+    if isCallable(setSizeSlider) then safeCall(setSizeSlider, p.size, true) end
+    if isCallable(setThickSlider) then safeCall(setThickSlider, p.thick, true) end
+    if isCallable(setGapSlider) then safeCall(setGapSlider, p.gap, true) end
+    if isCallable(setOffsetSlider) then safeCall(setOffsetSlider, p.offsetY, true) end
+    if isCallable(setDotToggleUI) then safeCall(setDotToggleUI, p.dot, true) end
+    if isCallable(setOutlineToggleUI) then safeCall(setOutlineToggleUI, p.outline, true) end
+    if isCallable(setCrossColorUI) then safeCall(setCrossColorUI, p.color) end
     if not crosshairEnabled then
         crosshairEnabled = true
-        setCrosshairToggleUI(true, true)
+        if isCallable(setCrosshairToggleUI) then safeCall(setCrosshairToggleUI, true, true) end
     end
     for _, item in ipairs(presetBtnList) do
         if item.data.label == p.label then
@@ -1944,9 +2015,11 @@ createToggle(killerPage, "Killer Hitbox Expander (Jangkauan Serang)", function(s
             if plr ~= LocalPlayer and plr.Character then
                 local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
                 if hrp then
-                    hrp.Size = Vector3.new(2, 2, 1)
-                    hrp.Transparency = 1
-                    hrp.CanCollide = false
+                    pcall(function()
+                        hrp.Size = Vector3.new(2, 2, 1)
+                        hrp.Transparency = 1
+                        hrp.CanCollide = false
+                    end)
                 end
             end
         end
@@ -1962,7 +2035,7 @@ createToggle(killerPage, "Killer Speed Boost", function(state)
     if not state and LocalPlayer.Character then
         local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
         if hum then
-            hum.WalkSpeed = 16
+            pcall(function() hum.WalkSpeed = 16 end)
         end
     end
 end)
@@ -1985,7 +2058,7 @@ RunService.RenderStepped:Connect(function()
 
     if killerSpeedBoostEnabled and hum then
         if math.abs(hum.WalkSpeed - killerWalkSpeed) > 0.25 then
-            hum.WalkSpeed = killerWalkSpeed
+            pcall(function() hum.WalkSpeed = killerWalkSpeed end)
         end
     end
 
@@ -1996,11 +2069,13 @@ RunService.RenderStepped:Connect(function()
                 if not isPlayerKiller(plr, pChar) then
                     local hrp = pChar:FindFirstChild("HumanoidRootPart")
                     if hrp then
-                        hrp.Size = Vector3.new(killerHitboxSize, killerHitboxSize, killerHitboxSize)
-                        hrp.Transparency = 0.75
-                        hrp.BrickColor = BrickColor.new("Really red")
-                        hrp.Material = Enum.Material.Neon
-                        hrp.CanCollide = false
+                        pcall(function()
+                            hrp.Size = Vector3.new(killerHitboxSize, killerHitboxSize, killerHitboxSize)
+                            hrp.Transparency = 0.75
+                            hrp.BrickColor = BrickColor.new("Really red")
+                            hrp.Material = Enum.Material.Neon
+                            hrp.CanCollide = false
+                        end)
                     end
                 end
             end
@@ -2085,7 +2160,9 @@ local function createActionButton(page, title, btnText, onClick)
     bCorner.Parent = btn
 
     btn.MouseButton1Click:Connect(function()
-        pcall(onClick)
+        if isCallable(onClick) then
+            pcall(onClick)
+        end
     end)
 
     return container
@@ -2095,7 +2172,9 @@ local function teleportRootToCFrame(targetCFrame)
     local char = LocalPlayer.Character
     local root = char and char:FindFirstChild("HumanoidRootPart")
     if root and targetCFrame then
-        root.CFrame = targetCFrame + Vector3.new(0, 3.5, 0)
+        pcall(function()
+            root.CFrame = targetCFrame + Vector3.new(0, 3.5, 0)
+        end)
     end
 end
 
@@ -2271,39 +2350,43 @@ end)
 -- ==========================================
 local function safeFireGuiButton(btn)
     if not btn then return end
-    pcall(function()
-        if firesignal and btn:IsA("GuiButton") then
-            firesignal(btn.MouseButton1Click)
-            firesignal(btn.Activated)
-        end
-    end)
+    if isCallable(firesignal) and btn:IsA("GuiButton") then
+        safeCall(firesignal, btn.MouseButton1Click)
+        safeCall(firesignal, btn.Activated)
+    end
     pcall(function()
         local pos = btn.AbsolutePosition
         local size = btn.AbsoluteSize
         local cx = pos.X + (size.X * 0.5)
         local cy = pos.Y + (size.Y * 0.5) + 36
-        VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
-        task.wait(0.02)
-        VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+        if VirtualInputManager and isCallable(VirtualInputManager.SendMouseButtonEvent) then
+            VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+            task.wait(0.02)
+            VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+        end
     end)
 end
 
 local function triggerSkillCheckInput()
     pcall(function()
-        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
-        task.wait(0.02)
-        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
+        if VirtualInputManager and isCallable(VirtualInputManager.SendKeyEvent) then
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
+            task.wait(0.02)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
+        end
     end)
     pcall(function()
-        VirtualUser:ClickButton1(Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y * 0.5))
+        if VirtualUser and isCallable(VirtualUser.ClickButton1) and Camera then
+            VirtualUser:ClickButton1(Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y * 0.5))
+        end
     end)
     pcall(function()
         for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
             if obj:IsA("RemoteEvent") then
                 local low = obj.Name:lower()
                 if low:find("skill") or low:find("check") or low:find("qte") or low:find("prompt") then
-                    obj:FireServer("Great")
-                    obj:FireServer(true, "Great", 1)
+                    pcall(function() obj:FireServer("Great") end)
+                    pcall(function() obj:FireServer(true, "Great", 1) end)
                 end
             end
         end
@@ -2390,12 +2473,14 @@ task.spawn(function()
                             if fullName:find("gen") or fullName:find("repair") or fullName:find("machine") then
                                 if parentPart and parentPart:IsA("BasePart") then
                                     if (root.Position - parentPart.Position).Magnitude <= (obj.MaxActivationDistance + 4) then
-                                        if fireproximityprompt then
-                                            fireproximityprompt(obj)
+                                        if isCallable(fireproximityprompt) then
+                                            safeCall(fireproximityprompt, obj)
                                         else
-                                            obj:InputHoldBegin()
-                                            task.wait(0.1)
-                                            obj:InputHoldEnd()
+                                            pcall(function()
+                                                obj:InputHoldBegin()
+                                                task.wait(0.1)
+                                                obj:InputHoldEnd()
+                                            end)
                                         end
                                     end
                                 end
@@ -2446,21 +2531,23 @@ local function executeParryAction()
             if rem:IsA("RemoteEvent") then
                 local rLow = rem.Name:lower()
                 if rLow:find("parry") or rLow:find("block") or rLow:find("counter") or rLow:find("deflect") then
-                    rem:FireServer()
-                    rem:FireServer(true)
+                    pcall(function() rem:FireServer() end)
+                    pcall(function() rem:FireServer(true) end)
                 end
             end
         end
     end)
 
     pcall(function()
-        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game)
-        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-        task.wait(0.03)
-        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game)
-        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+        if VirtualInputManager and isCallable(VirtualInputManager.SendKeyEvent) and isCallable(VirtualInputManager.SendMouseButtonEvent) then
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+            task.wait(0.03)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+        end
     end)
 end
 
