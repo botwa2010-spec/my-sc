@@ -1,14 +1,9 @@
 -- ==============================================================================
--- waguri-hub v5.5 - FULL COMPREHENSIVE SCRIPT (SAFE BOOT & FIXED UI)
+-- waguri-hub v5.5 - FULL SCRIPT (INTRO + ALL FEATURES + KILLER & TELEPORT)
 -- ==============================================================================
-print("[waguri-hub] Memulai skrip...")
-
 if not game:IsLoaded() then
-    pcall(function()
-        game.Loaded:Wait()
-    end)
+    pcall(function() game.Loaded:Wait() end)
 end
-task.wait(0.2)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -107,7 +102,6 @@ local function attachGui(gui)
 end
 
 attachGui(ScreenGui)
-print("[waguri-hub] ScreenGui parent:", ScreenGui.Parent and ScreenGui.Parent:GetFullName() or "NIL")
 
 -- Layar Intro Animasi 5 Detik
 local IntroCover = Instance.new("Frame")
@@ -2519,4 +2513,4 @@ local _env_extension_registry = {
     modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
 }
 
-print("[waguri-hub] waguri-hub v5.5 loaded successfully - All features intact & syntax fixed!")
+print("waguri-hub v5.5 loaded successfully - All features intact!")
