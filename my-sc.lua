@@ -34,7 +34,7 @@ local function resolveCustomLogo()
                 body = game:HttpGet(CUSTOM_LOGO_URL)
             end
             if body and #body > 0 then
-                local fileName = "woila_custom_logo.jpg"
+                local fileName = "waguri_custom_logo.jpg"
                 if writefile then
                     writefile(fileName, body)
                     return getcustomasset(fileName)
@@ -55,7 +55,7 @@ local CUSTOM_LOGO_ID = resolveCustomLogo()
 -- 1. SETUP UI UTAMA & INTRO ANIMASI 5 DETIK
 -- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "WoilaHubCompleteUI"
+ScreenGui.Name = "WaguriHubCompleteUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 
