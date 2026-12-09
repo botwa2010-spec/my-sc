@@ -252,7 +252,7 @@ TitleLabel.BackgroundTransparency = 1
 TitleLabel.Position = UDim2.new(0, 42, 0, 0)
 TitleLabel.Size = UDim2.new(0, 150, 1, 0)
 TitleLabel.Font = Enum.Font.FredokaOne
-TitleLabel.Text = "woila.hub"
+TitleLabel.Text = "waguri.hub"
 TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 TitleLabel.TextSize = 18
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -520,7 +520,7 @@ local function createNavButton(text, targetPage)
         crosshairPage.Visible = false
         killerPage.Visible = false
         teleportPage.Visible = false
-        targetPage.Visible = true
+        targetPage.Visible = false
     end)
     return btn
 end
