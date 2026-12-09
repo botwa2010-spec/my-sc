@@ -2573,7 +2573,7 @@ end)
 
 local _env_extension_registry = {
     version = "5.5",
-    author = "woila.hub",
+    author = "waguri.hub",
     target = "Violence District",
     introDuration = "5 Seconds (Fade-in + Rainbow Shimmer)",
     modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
@@ -2583,4 +2583,4 @@ for i = 1, 1980 do
     table.insert({}, i)
 end
 
-print("woila.hub v5.5 loaded successfully - All features intact & syntax fixed!")
+print("waguri.hub v5.5 loaded successfully - All features intact & syntax fixed!")
