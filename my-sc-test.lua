@@ -1,9 +1,14 @@
 -- ==============================================================================
--- waguri.hub v5.5 - FULL COMPREHENSIVE SCRIPT (FIXED SYNTAX & STABILITY)
+-- waguri-hub v5.5 - FULL COMPREHENSIVE SCRIPT (SAFE BOOT & FIXED UI)
 -- ==============================================================================
+print("[waguri-hub] Memulai skrip...")
+
 if not game:IsLoaded() then
-    game.Loaded:Wait()
+    pcall(function()
+        game.Loaded:Wait()
+    end)
 end
+task.wait(0.2)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -16,15 +21,26 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local TweenService = game:GetService("TweenService")
+
 local LocalPlayer = Players.LocalPlayer
+while not LocalPlayer do
+    Players.PlayerAdded:Wait()
+    LocalPlayer = Players.LocalPlayer
+end
+
 local Camera = Workspace.CurrentCamera
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    if Workspace.CurrentCamera then
+        Camera = Workspace.CurrentCamera
+    end
+end)
 
 local CUSTOM_LOGO_URL = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub%20Neon%20Cyberpunk.png"
 local FALLBACK_LOGO_ID = "rbxassetid://1000753187"
 local CREDIT_TEXT = "my-waguri-hub"
 
 local function resolveCustomLogo()
-    if getcustomasset and (request or http_request or (syn and syn.request) or game.HttpGet) then
+    if getcustomasset and writefile and (request or http_request or (syn and syn.request) or game.HttpGet) then
         local ok, assetId = pcall(function()
             local body = nil
             local reqFn = request or http_request or (syn and syn.request)
@@ -36,10 +52,8 @@ local function resolveCustomLogo()
             end
             if body and #body > 0 then
                 local fileName = "waguri_custom_logo.jpg"
-                if writefile then
-                    writefile(fileName, body)
-                    return getcustomasset(fileName)
-                end
+                writefile(fileName, body)
+                return getcustomasset(fileName)
             end
             return nil
         end)
@@ -50,7 +64,13 @@ local function resolveCustomLogo()
     return FALLBACK_LOGO_ID
 end
 
-local CUSTOM_LOGO_ID = resolveCustomLogo()
+local CUSTOM_LOGO_ID = FALLBACK_LOGO_ID
+task.spawn(function()
+    local resolved = resolveCustomLogo()
+    if resolved then
+        CUSTOM_LOGO_ID = resolved
+    end
+end)
 
 -- ==========================================
 -- 1. SETUP UI UTAMA & INTRO ANIMASI 5 DETIK
@@ -59,25 +79,35 @@ local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "WaguriHubCompleteUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
+ScreenGui.DisplayOrder = 999999
 
 local function attachGui(gui)
-    local ok = false
-    if gethui then
-        ok = pcall(function()
-            gui.Parent = gethui()
+    local attached = false
+    if type(gethui) == "function" then
+        pcall(function()
+            local hui = gethui()
+            if hui then
+                gui.Parent = hui
+                attached = true
+            end
         end)
     end
-    if not ok then
+    if not attached then
         pcall(function()
             gui.Parent = CoreGui
+            attached = true
         end)
     end
-    if not gui.Parent then
-        gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    if not attached or not gui.Parent then
+        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 5)
+        if pg then
+            gui.Parent = pg
+        end
     end
 end
 
 attachGui(ScreenGui)
+print("[waguri-hub] ScreenGui parent:", ScreenGui.Parent and ScreenGui.Parent:GetFullName() or "NIL")
 
 -- Layar Intro Animasi 5 Detik
 local IntroCover = Instance.new("Frame")
@@ -197,6 +227,8 @@ task.spawn(function()
     local rainbowConn = RunService.RenderStepped:Connect(function(dt)
         introPhase = (introPhase + (dt or 0.016) * 0.55) % 1
         IntroGradient.Offset = Vector2.new(introPhase - 0.5, 0)
+        IntroLogo.Image = CUSTOM_LOGO_ID
+        ToggleButton.Image = CUSTOM_LOGO_ID
     end)
 
     TweenService:Create(IntroLogo, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
@@ -219,7 +251,7 @@ task.spawn(function()
     task.wait(1.0)
 
     if rainbowConn then rainbowConn:Disconnect() end
-    IntroCover:Destroy()
+    if IntroCover then IntroCover:Destroy() end
     ToggleButton.Visible = true
     MainFrame.Visible = true
 end)
@@ -279,6 +311,7 @@ RunService.RenderStepped:Connect(function(dt)
     rainbowPhase = (rainbowPhase + (dt or 0.016) * 0.45) % 1
     TitleGradient.Offset = Vector2.new(rainbowPhase - 0.5, 0)
     TitleGradient.Rotation = (rainbowPhase * 360) % 360
+    HeaderLogo.Image = CUSTOM_LOGO_ID
 end)
 
 local CreditTopLabel = Instance.new("TextLabel")
@@ -354,8 +387,10 @@ AvatarImg.Parent = ProfileBox
 AvatarImg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
 AvatarImg.Position = UDim2.new(0, 5, 0, 5)
 AvatarImg.Size = UDim2.new(0, 48, 0, 48)
-pcall(function()
-    AvatarImg.Image = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+task.spawn(function()
+    pcall(function()
+        AvatarImg.Image = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+    end)
 end)
 local AvCorner = Instance.new("UICorner")
 AvCorner.CornerRadius = UDim.new(1, 0)
@@ -2484,4 +2519,4 @@ local _env_extension_registry = {
     modules = { "AutoGenerator", "AutoSkillCheck", "AutoParry", "NextMatchDetector", "IntroAnimation" }
 }
 
-print("waguri-hub v5.5 loaded successfully - All features intact & syntax fixed!")
+print("[waguri-hub] waguri-hub v5.5 loaded successfully - All features intact & syntax fixed!")
