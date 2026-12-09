@@ -1,5 +1,5 @@
 -- ==============================================================================
--- woila.hub v5.5 - FULL COMPREHENSIVE SCRIPT (FIXED SYNTAX & STABILITY)
+-- waguri.hub v5.5 - FULL COMPREHENSIVE SCRIPT (FIXED SYNTAX & STABILITY)
 -- ==============================================================================
 if not game:IsLoaded() then
     game.Loaded:Wait()
