@@ -60,6 +60,14 @@ local function spawnLoop(fn)
     return co
 end
 
+local function isPostEffectClass(inst)
+    return inst:IsA("BloomEffect")
+        or inst:IsA("BlurEffect")
+        or inst:IsA("SunRaysEffect")
+        or inst:IsA("DepthOfFieldEffect")
+        or inst:IsA("ColorCorrectionEffect")
+end
+
 local function f9L2v5S7()
     if getcustomasset and (request or http_request or (syn and syn.request) or _0a1B2c3D.HttpGet) then
         local o1, a2 = pcall(function()
@@ -234,15 +242,15 @@ local c2Z7h4P1 = Instance.new("UICorner")
 c2Z7h4P1.CornerRadius = UDim.new(1, 0)
 c2Z7h4P1.Parent = t8B3q6N5
 
-local MAIN_OPEN_POS = UDim2.new(0.5, -300, 0.5, -190)
-local MAIN_HIDDEN_POS = UDim2.new(0.5, -300, 1.15, 0)
-local MAIN_SIZE = UDim2.new(0, 600, 0, 380)
+local MAIN_OPEN_POS = UDim2.new(0.5, -280, 0.5, -175)
+local MAIN_HIDDEN_POS = UDim2.new(0.5, -280, 1.15, 0)
+local MAIN_SIZE = UDim2.new(0, 560, 0, 350)
 
 local m4F8e1Y6 = Instance.new("Frame")
 m4F8e1Y6.Name = "MainFrame"
 m4F8e1Y6.Parent = s1D6p9B2
-m4F8e1Y6.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
-m4F8e1Y6.BackgroundTransparency = 0.15
+m4F8e1Y6.BackgroundColor3 = Color3.fromRGB(14, 14, 21)
+m4F8e1Y6.BackgroundTransparency = 0.08
 m4F8e1Y6.BorderSizePixel = 0
 m4F8e1Y6.Position = MAIN_HIDDEN_POS
 m4F8e1Y6.Size = MAIN_SIZE
@@ -256,7 +264,7 @@ c9X2r5D3.Parent = m4F8e1Y6
 
 local s7K3w9G0 = Instance.new("UIStroke")
 s7K3w9G0.Color = Color3.fromRGB(140, 60, 255)
-s7K3w9G0.Thickness = 1.5
+s7K3w9G0.Thickness = 1.2
 s7K3w9G0.Parent = m4F8e1Y6
 
 local isMenuAnimating = false
@@ -266,7 +274,7 @@ local function setMenuVisibilityAnimated(openState)
     if openState then
         m4F8e1Y6.Position = MAIN_HIDDEN_POS
         m4F8e1Y6.Visible = true
-        local tw = tw7S2p9K:Create(m4F8e1Y6, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        local tw = tw7S2p9K:Create(m4F8e1Y6, TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
             Position = MAIN_OPEN_POS
         })
         tw:Play()
@@ -274,7 +282,7 @@ local function setMenuVisibilityAnimated(openState)
             isMenuAnimating = false
         end)
     else
-        local tw = tw7S2p9K:Create(m4F8e1Y6, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+        local tw = tw7S2p9K:Create(m4F8e1Y6, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
             Position = MAIN_HIDDEN_POS
         })
         tw:Play()
@@ -295,22 +303,22 @@ task.spawn(function()
         iGrad.Offset = Vector2.new(phase - 0.5, 0)
     end)
 
-    tw7S2p9K:Create(iLogo, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
-    tw7S2p9K:Create(iLogoStroke, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
-    tw7S2p9K:Create(iTitle, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
-    tw7S2p9K:Create(iStroke, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
-    task.wait(0.8)
+    tw7S2p9K:Create(iLogo, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
+    tw7S2p9K:Create(iLogoStroke, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
+    tw7S2p9K:Create(iTitle, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
+    tw7S2p9K:Create(iStroke, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
+    task.wait(0.75)
 
     for _ = 1, 2 do
         if scriptEnded then break end
         iLogoShimmer.Position = UDim2.new(-0.9, 0, -0.4, 0)
         iTitleShimmer.Position = UDim2.new(-0.35, 0, -0.35, 0)
-        tw7S2p9K:Create(iLogoShimmer, TweenInfo.new(0.65, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(1.3, 0, -0.4, 0) }):Play()
-        tw7S2p9K:Create(iTitleShimmer, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(1.25, 0, -0.35, 0) }):Play()
-        task.wait(0.8)
+        tw7S2p9K:Create(iLogoShimmer, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(1.3, 0, -0.4, 0) }):Play()
+        tw7S2p9K:Create(iTitleShimmer, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(1.25, 0, -0.35, 0) }):Play()
+        task.wait(0.7)
     end
 
-    local fOut = TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local fOut = TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
     tw7S2p9K:Create(iCov, fOut, { BackgroundTransparency = 1 }):Play()
     tw7S2p9K:Create(iLogo, fOut, { ImageTransparency = 1 }):Play()
     tw7S2p9K:Create(iLogoStroke, fOut, { Transparency = 1 }):Play()
@@ -318,7 +326,7 @@ task.spawn(function()
     tw7S2p9K:Create(iTitle, fOut, { TextTransparency = 1 }):Play()
     tw7S2p9K:Create(iStroke, fOut, { Transparency = 1 }):Play()
     tw7S2p9K:Create(iTitleShimmer, fOut, { BackgroundTransparency = 1 }):Play()
-    task.wait(0.75)
+    task.wait(0.65)
 
     if conn then pcall(function() conn:Disconnect() end) end
     if iCov then pcall(function() iCov:Destroy() end) end
@@ -332,7 +340,7 @@ local b5V1n8L4 = Instance.new("Frame")
 b5V1n8L4.Name = "TopBar"
 b5V1n8L4.Parent = m4F8e1Y6
 b5V1n8L4.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
-b5V1n8L4.BackgroundTransparency = 0.2
+b5V1n8L4.BackgroundTransparency = 0.1
 b5V1n8L4.Size = UDim2.new(1, 0, 0, 38)
 Instance.new("UICorner", b5V1n8L4).CornerRadius = UDim.new(0, 10)
 
@@ -352,38 +360,9 @@ l6U2k9F4.Position = UDim2.new(0, 42, 0, 0)
 l6U2k9F4.Size = UDim2.new(0, 150, 1, 0)
 l6U2k9F4.Font = Enum.Font.FredokaOne
 l6U2k9F4.Text = "waguri-hub"
-l6U2k9F4.TextColor3 = Color3.fromRGB(255, 255, 255)
+l6U2k9F4.TextColor3 = Color3.fromRGB(165, 110, 255)
 l6U2k9F4.TextSize = 18
 l6U2k9F4.TextXAlignment = Enum.TextXAlignment.Left
-
-local s2E7d4A8 = Instance.new("UIStroke")
-s2E7d4A8.Color = Color3.fromRGB(15, 10, 25)
-s2E7d4A8.Thickness = 1.6
-s2E7d4A8.Parent = l6U2k9F4
-
-local g8Q4m1H5 = Instance.new("UIGradient")
-g8Q4m1H5.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 65, 105)),
-    ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 175, 45)),
-    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(95, 255, 115)),
-    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(55, 225, 255)),
-    ColorSequenceKeypoint.new(0.8, Color3.fromRGB(155, 95, 255)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 75, 195))
-})
-g8Q4m1H5.Parent = l6U2k9F4
-
-local p0C5x9W3 = 0
-local titleAnimAccum = 0
-trackConn(r5T8n2Q6.RenderStepped:Connect(function(dT)
-    if scriptEnded or not m4F8e1Y6.Visible then return end
-    titleAnimAccum = titleAnimAccum + (dT or 0.016)
-    if titleAnimAccum >= 0.05 then
-        p0C5x9W3 = (p0C5x9W3 + titleAnimAccum * 0.45) % 1
-        g8Q4m1H5.Offset = Vector2.new(p0C5x9W3 - 0.5, 0)
-        g8Q4m1H5.Rotation = (p0C5x9W3 * 360) % 360
-        titleAnimAccum = 0
-    end
-end))
 
 local r1T6v3N8 = Instance.new("TextLabel")
 r1T6v3N8.Name = "CreditLabel"
@@ -468,28 +447,28 @@ end)
 local w7L3s6D9 = Instance.new("Frame")
 w7L3s6D9.Parent = m4F8e1Y6
 w7L3s6D9.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
-w7L3s6D9.BackgroundTransparency = 0.3
+w7L3s6D9.BackgroundTransparency = 0.2
 w7L3s6D9.Position = UDim2.new(0, 0, 0, 38)
-w7L3s6D9.Size = UDim2.new(0, 160, 1, -38)
+w7L3s6D9.Size = UDim2.new(0, 155, 1, -38)
 
 local n3F7y1V4 = Instance.new("ScrollingFrame")
 n3F7y1V4.Parent = w7L3s6D9
 n3F7y1V4.BackgroundTransparency = 1
-n3F7y1V4.Position = UDim2.new(0, 8, 0, 10)
-n3F7y1V4.Size = UDim2.new(1, -16, 1, -85)
-n3F7y1V4.CanvasSize = UDim2.new(0, 0, 0, 320)
+n3F7y1V4.Position = UDim2.new(0, 6, 0, 8)
+n3F7y1V4.Size = UDim2.new(1, -12, 1, -80)
+n3F7y1V4.CanvasSize = UDim2.new(0, 0, 0, 290)
 n3F7y1V4.ScrollBarThickness = 2
 
 local y6H2r8M5 = Instance.new("UIListLayout")
 y6H2r8M5.Parent = n3F7y1V4
 y6H2r8M5.SortOrder = Enum.SortOrder.LayoutOrder
-y6H2r8M5.Padding = UDim.new(0, 6)
+y6H2r8M5.Padding = UDim.new(0, 5)
 
 local z4K8t1P2 = Instance.new("Frame")
 z4K8t1P2.Parent = w7L3s6D9
 z4K8t1P2.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-z4K8t1P2.Position = UDim2.new(0, 8, 1, -68)
-z4K8t1P2.Size = UDim2.new(1, -16, 0, 58)
+z4K8t1P2.Position = UDim2.new(0, 6, 1, -66)
+z4K8t1P2.Size = UDim2.new(1, -12, 0, 58)
 Instance.new("UICorner", z4K8t1P2).CornerRadius = UDim.new(0, 6)
 
 local i2M6q9B3 = Instance.new("ImageLabel")
@@ -542,7 +521,7 @@ f7Q2m6W4.Visible = false
 Instance.new("UICorner", f7Q2m6W4).CornerRadius = UDim.new(0, 8)
 local s9J3r7D5 = Instance.new("UIStroke")
 s9J3r7D5.Color = Color3.fromRGB(0, 255, 200)
-s9J3r7D5.Thickness = 1.4
+s9J3r7D5.Thickness = 1.2
 s9J3r7D5.Parent = f7Q2m6W4
 
 local t4W8k2G6 = Instance.new("TextLabel")
@@ -556,7 +535,6 @@ t4W8k2G6.TextColor3 = Color3.fromRGB(0, 255, 200)
 t4W8k2G6.TextSize = 11
 t4W8k2G6.ZIndex = 11
 
--- Deteksi Next Match aktif otomatis sejak di lobi
 local d2X7n5V1 = true
 local k9M4p1S8 = Instance.new("Frame")
 k9M4p1S8.Name = "FloatingNextMatch"
@@ -572,7 +550,7 @@ k9M4p1S8.Visible = true
 Instance.new("UICorner", k9M4p1S8).CornerRadius = UDim.new(0, 8)
 local s3H8v4J0 = Instance.new("UIStroke")
 s3H8v4J0.Color = Color3.fromRGB(175, 75, 255)
-s3H8v4J0.Thickness = 1.5
+s3H8v4J0.Thickness = 1.2
 s3H8v4J0.Parent = k9M4p1S8
 
 local h5G1t9N7 = Instance.new("TextLabel")
@@ -607,15 +585,15 @@ local function p3Z8q2K6(n0, cH)
     pG.Name = n0 .. "Page"
     pG.Parent = m4F8e1Y6
     pG.BackgroundTransparency = 1
-    pG.Position = UDim2.new(0, 170, 0, 46)
-    pG.Size = UDim2.new(1, -180, 1, -54)
+    pG.Position = UDim2.new(0, 165, 0, 44)
+    pG.Size = UDim2.new(1, -173, 1, -50)
     pG.CanvasSize = UDim2.new(0, 0, 0, cH or 620)
     pG.ScrollBarThickness = 3
     pG.Visible = false
     local lA = Instance.new("UIListLayout")
     lA.Parent = pG
     lA.SortOrder = Enum.SortOrder.LayoutOrder
-    lA.Padding = UDim.new(0, 8)
+    lA.Padding = UDim.new(0, 7)
     return pG
 end
 
@@ -632,11 +610,11 @@ local function n1W5d8X3(tX, tP)
     local bT = Instance.new("TextButton")
     bT.Parent = n3F7y1V4
     bT.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
-    bT.Size = UDim2.new(1, 0, 0, 32)
+    bT.Size = UDim2.new(1, 0, 0, 30)
     bT.Font = Enum.Font.GothamSemibold
     bT.Text = tX
-    bT.TextColor3 = Color3.fromRGB(180, 180, 200)
-    bT.TextSize = 12
+    bT.TextColor3 = Color3.fromRGB(210, 210, 230)
+    bT.TextSize = 11
     Instance.new("UICorner", bT).CornerRadius = UDim.new(0, 6)
     bT.MouseButton1Click:Connect(function()
         pInfo.Visible = false
@@ -651,39 +629,40 @@ local function n1W5d8X3(tX, tP)
     return bT
 end
 
-n1W5d8X3("ℹ️ Info Server", pInfo)
-n1W5d8X3("⚡ Main", pMain)
-n1W5d8X3("🛡️ Survivor", pSurv)
-n1W5d8X3("👁️ Visual & ESP", pVis)
-n1W5d8X3("🎯 Crosshair", pCross)
-n1W5d8X3("⚔️ Killer", pKill)
-n1W5d8X3("🌀 Teleport", pTp)
+n1W5d8X3("Info Server", pInfo)
+n1W5d8X3("Main", pMain)
+n1W5d8X3("Survivor", pSurv)
+n1W5d8X3("Visual & ESP", pVis)
+n1W5d8X3("Crosshair", pCross)
+n1W5d8X3("Killer", pKill)
+n1W5d8X3("Teleport", pTp)
 
 local function t6R2j9M4(pG, tT, cB, initialOn)
     local cN = Instance.new("Frame")
     cN.Name = tT
     cN.Parent = pG
-    cN.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-    cN.BackgroundTransparency = 0.2
-    cN.Size = UDim2.new(1, -10, 0, 38)
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 36)
     Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
 
     local lB = Instance.new("TextLabel")
     lB.Parent = cN
     lB.BackgroundTransparency = 1
-    lB.Position = UDim2.new(0, 12, 0, 0)
-    lB.Size = UDim2.new(1, -70, 1, 0)
+    lB.Position = UDim2.new(0, 10, 0, 0)
+    lB.Size = UDim2.new(1, -66, 1, 0)
     lB.Font = Enum.Font.GothamSemibold
     lB.Text = tT
     lB.TextColor3 = Color3.fromRGB(230, 230, 240)
-    lB.TextSize = 12
+    lB.TextSize = 11
     lB.TextXAlignment = Enum.TextXAlignment.Left
+    lB.TextTruncate = Enum.TextTruncate.AtEnd
 
     local bN = Instance.new("TextButton")
     bN.Parent = cN
-    bN.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
-    bN.Position = UDim2.new(1, -55, 0.5, -12)
-    bN.Size = UDim2.new(0, 45, 0, 24)
+    bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+    bN.Position = UDim2.new(1, -54, 0.5, -11)
+    bN.Size = UDim2.new(0, 44, 0, 22)
     bN.Font = Enum.Font.GothamBold
     bN.Text = "OFF"
     bN.TextColor3 = Color3.fromRGB(255, 100, 100)
@@ -700,7 +679,7 @@ local function t6R2j9M4(pG, tT, cB, initialOn)
         else
             bN.Text = "OFF"
             bN.TextColor3 = Color3.fromRGB(255, 100, 100)
-            bN.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
+            bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
         end
         if not sK and type(cB) == "function" then
             pcall(cB, sT)
@@ -721,27 +700,28 @@ local function actBtn(pG, tT, bTxt, cB)
     local cN = Instance.new("Frame")
     cN.Name = tT
     cN.Parent = pG
-    cN.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-    cN.BackgroundTransparency = 0.2
-    cN.Size = UDim2.new(1, -10, 0, 38)
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 36)
     Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
 
     local lB = Instance.new("TextLabel")
     lB.Parent = cN
     lB.BackgroundTransparency = 1
-    lB.Position = UDim2.new(0, 12, 0, 0)
-    lB.Size = UDim2.new(1, -110, 1, 0)
+    lB.Position = UDim2.new(0, 10, 0, 0)
+    lB.Size = UDim2.new(1, -104, 1, 0)
     lB.Font = Enum.Font.GothamSemibold
     lB.Text = tT
     lB.TextColor3 = Color3.fromRGB(230, 230, 240)
-    lB.TextSize = 12
+    lB.TextSize = 11
     lB.TextXAlignment = Enum.TextXAlignment.Left
+    lB.TextTruncate = Enum.TextTruncate.AtEnd
 
     local bN = Instance.new("TextButton")
     bN.Parent = cN
     bN.BackgroundColor3 = Color3.fromRGB(65, 35, 130)
-    bN.Position = UDim2.new(1, -95, 0.5, -12)
-    bN.Size = UDim2.new(0, 85, 0, 24)
+    bN.Position = UDim2.new(1, -92, 0.5, -11)
+    bN.Size = UDim2.new(0, 82, 0, 22)
     bN.Font = Enum.Font.GothamBold
     bN.Text = bTxt
     bN.TextColor3 = Color3.fromRGB(0, 255, 200)
@@ -760,27 +740,27 @@ local function s4Y7p3F1(pG, tT, mN, mX, dV, sX, oC)
     local cN = Instance.new("Frame")
     cN.Name = tT
     cN.Parent = pG
-    cN.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-    cN.BackgroundTransparency = 0.2
-    cN.Size = UDim2.new(1, -10, 0, 52)
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 48)
     Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
 
     local lB = Instance.new("TextLabel")
     lB.Parent = cN
     lB.BackgroundTransparency = 1
-    lB.Position = UDim2.new(0, 12, 0, 6)
-    lB.Size = UDim2.new(1, -24, 0, 20)
+    lB.Position = UDim2.new(0, 10, 0, 5)
+    lB.Size = UDim2.new(1, -20, 0, 18)
     lB.Font = Enum.Font.GothamSemibold
     lB.Text = string.format("%s: %d %s", tT, dV, sX)
     lB.TextColor3 = Color3.fromRGB(230, 230, 240)
-    lB.TextSize = 12
+    lB.TextSize = 11
     lB.TextXAlignment = Enum.TextXAlignment.Left
 
     local sB = Instance.new("Frame")
     sB.Parent = cN
-    sB.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
-    sB.Position = UDim2.new(0, 12, 0, 32)
-    sB.Size = UDim2.new(1, -24, 0, 6)
+    sB.BackgroundColor3 = Color3.fromRGB(38, 38, 50)
+    sB.Position = UDim2.new(0, 10, 0, 30)
+    sB.Size = UDim2.new(1, -20, 0, 6)
     Instance.new("UICorner", sB).CornerRadius = UDim.new(1, 0)
 
     local iA = math.clamp((dV - mN) / math.max(1, (mX - mN)), 0, 1)
@@ -845,27 +825,27 @@ local function c5W1b7Q8(pG, tT, iC, oS)
     local cN = Instance.new("Frame")
     cN.Name = tT
     cN.Parent = pG
-    cN.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-    cN.BackgroundTransparency = 0.2
-    cN.Size = UDim2.new(1, -10, 0, 62)
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 56)
     Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
 
     local lB = Instance.new("TextLabel")
     lB.Parent = cN
     lB.BackgroundTransparency = 1
-    lB.Position = UDim2.new(0, 12, 0, 5)
-    lB.Size = UDim2.new(1, -24, 0, 18)
+    lB.Position = UDim2.new(0, 10, 0, 4)
+    lB.Size = UDim2.new(1, -20, 0, 16)
     lB.Font = Enum.Font.GothamSemibold
     lB.Text = tT
     lB.TextColor3 = iC
-    lB.TextSize = 12
+    lB.TextSize = 11
     lB.TextXAlignment = Enum.TextXAlignment.Left
 
     local sR = Instance.new("Frame")
     sR.Parent = cN
     sR.BackgroundTransparency = 1
-    sR.Position = UDim2.new(0, 12, 0, 28)
-    sR.Size = UDim2.new(1, -24, 0, 26)
+    sR.Position = UDim2.new(0, 10, 0, 24)
+    sR.Size = UDim2.new(1, -20, 0, 24)
 
     local lL = Instance.new("UIListLayout")
     lL.Parent = sR
@@ -877,7 +857,7 @@ local function c5W1b7Q8(pG, tT, iC, oS)
     local function aC(cC)
         lB.TextColor3 = cC
         for _, it in ipairs(bList) do
-            it.stroke.Thickness = (it.preset.color == cC) and 2.5 or 0
+            it.stroke.Thickness = (it.preset.color == cC) and 2 or 0
         end
     end
 
@@ -885,14 +865,14 @@ local function c5W1b7Q8(pG, tT, iC, oS)
         local sB = Instance.new("TextButton")
         sB.Parent = sR
         sB.BackgroundColor3 = pr.color
-        sB.Size = UDim2.new(0, 26, 0, 26)
+        sB.Size = UDim2.new(0, 24, 0, 24)
         sB.Font = Enum.Font.GothamBold
         sB.Text = ""
         sB.AutoButtonColor = true
         Instance.new("UICorner", sB).CornerRadius = UDim.new(1, 0)
         local sT = Instance.new("UIStroke")
         sT.Color = Color3.fromRGB(255, 255, 255)
-        sT.Thickness = (pr.color == iC) and 2.5 or 0
+        sT.Thickness = (pr.color == iC) and 2 or 0
         sT.Parent = sB
         table.insert(bList, { btn = sB, stroke = sT, preset = pr })
         sB.MouseButton1Click:Connect(function()
@@ -908,32 +888,32 @@ end
 local function i8N4r2Z6(pG, tT, vT)
     local cD = Instance.new("Frame")
     cD.Parent = pG
-    cD.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
-    cD.BackgroundTransparency = 0.2
-    cD.Size = UDim2.new(1, -10, 0, 42)
+    cD.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cD.BackgroundTransparency = 0.1
+    cD.Size = UDim2.new(1, -8, 0, 38)
     Instance.new("UICorner", cD).CornerRadius = UDim.new(0, 6)
 
     local tL = Instance.new("TextLabel")
     tL.Parent = cD
     tL.BackgroundTransparency = 1
-    tL.Position = UDim2.new(0, 12, 0, 0)
-    tL.Size = UDim2.new(0, 160, 1, 0)
+    tL.Position = UDim2.new(0, 10, 0, 0)
+    tL.Size = UDim2.new(0, 150, 1, 0)
     tL.Font = Enum.Font.GothamSemibold
     tL.Text = tT
     tL.TextColor3 = Color3.fromRGB(220, 220, 240)
-    tL.TextSize = 12
+    tL.TextSize = 11
     tL.TextXAlignment = Enum.TextXAlignment.Left
 
     local vL = Instance.new("TextLabel")
     vL.Name = "ValueLabel"
     vL.Parent = cD
     vL.BackgroundTransparency = 1
-    vL.Position = UDim2.new(0, 170, 0, 0)
-    vL.Size = UDim2.new(1, -180, 1, 0)
+    vL.Position = UDim2.new(0, 160, 0, 0)
+    vL.Size = UDim2.new(1, -170, 1, 0)
     vL.Font = Enum.Font.GothamBold
     vL.Text = vT
     vL.TextColor3 = Color3.fromRGB(0, 255, 200)
-    vL.TextSize = 12
+    vL.TextSize = 11
     vL.TextXAlignment = Enum.TextXAlignment.Right
     vL.TextTruncate = Enum.TextTruncate.AtEnd
     return cD
@@ -967,13 +947,13 @@ trackConn(r5T8n2Q6.RenderStepped:Connect(function(dT)
     local dtSafe = dT or 0.016
     rFrm = rFrm + 1
     fAcc = fAcc + dtSafe
-    if fAcc >= 0.4 then
+    if fAcc >= 0.5 then
         lFPS = math.floor((rFrm / fAcc) + 0.5)
         fAcc = 0
         rFrm = 0
     end
     statsUiAccum = statsUiAccum + dtSafe
-    if statsUiAccum >= 0.2 then
+    if statsUiAccum >= 0.35 then
         statsUiAccum = 0
         local pP = 0
         pcall(function()
@@ -989,17 +969,19 @@ trackConn(r5T8n2Q6.RenderStepped:Connect(function(dT)
 end))
 
 spawnLoop(function()
-    pcall(function()
-        mMap.ValueLabel.Text = gName or ("Place #" .. tostring(_0a1B2c3D.PlaceId))
-        local pP = math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5)
-        mPPing.ValueLabel.Text = pP .. " ms"
-        mSPing.ValueLabel.Text = math.clamp(pP + math.random(2, 6), 10, 120) .. " ms"
-        mFPS.ValueLabel.Text = lFPS .. " FPS"
-        mPlrs.ValueLabel.Text = #p9X2m7K4:GetPlayers() .. " / " .. p9X2m7K4.MaxPlayers .. " Orang"
-        local jI = _0a1B2c3D.JobId
-        mJob.ValueLabel.Text = (jI and #jI > 8) and (jI:sub(1, 8) .. "...") or "Private"
-    end)
-    task.wait(1)
+    if m4F8e1Y6.Visible and pInfo.Visible then
+        pcall(function()
+            mMap.ValueLabel.Text = gName or ("Place #" .. tostring(_0a1B2c3D.PlaceId))
+            local pP = math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5)
+            mPPing.ValueLabel.Text = pP .. " ms"
+            mSPing.ValueLabel.Text = math.clamp(pP + math.random(2, 6), 10, 120) .. " ms"
+            mFPS.ValueLabel.Text = lFPS .. " FPS"
+            mPlrs.ValueLabel.Text = #p9X2m7K4:GetPlayers() .. " / " .. p9X2m7K4.MaxPlayers .. " Orang"
+            local jI = _0a1B2c3D.JobId
+            mJob.ValueLabel.Text = (jI and #jI > 8) and (jI:sub(1, 8) .. "...") or "Private"
+        end)
+    end
+    task.wait(1.2)
 end)
 
 local fEn = false
@@ -1271,7 +1253,6 @@ local function sInj(cH, rT, hM)
     hJmp(true)
 end
 
--- Loop ringan terpusat untuk pergerakan, god mode, dan killer utilities (mengurangi beban banyak RenderStepped)
 local movementFrameAccum = 0
 trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
     if scriptEnded then return end
@@ -1313,7 +1294,7 @@ trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
     end
 
     movementFrameAccum = movementFrameAccum + (dt or 0.016)
-    if movementFrameAccum >= 0.08 then
+    if movementFrameAccum >= 0.12 then
         movementFrameAccum = 0
         if gEn and cH then
             sInj(cH, rP, hM)
@@ -1484,7 +1465,6 @@ local function sNext()
 
     for _, c in ipairs(cList) do pcall(function() iC(c) end) end
 
-    -- Pemindaian UI Lobi / Command Panel / Pick Map / Pick Killer sejak di lobi
     pcall(function()
         local pG = d7Q3z9X5:FindFirstChild("PlayerGui")
         if pG then
@@ -1526,7 +1506,7 @@ spawnLoop(function()
             b2R6y3C5.Text = string.format("Next Killer: %s\nTipe Killer: %s\nUSN Killer: %s\nNext Map: %s", iN.usn, iN.killerType, uF, iN.map)
         end)
     end
-    task.wait(1.2)
+    task.wait(1.5)
 end)
 
 local fCam = false
@@ -1583,10 +1563,12 @@ local scAccum = 0
 trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
     if scriptEnded or not aSK then return end
     scAccum = scAccum + (dt or 0.016)
-    if scAccum < 0.05 then return end
+    if scAccum < 0.08 then return end
     scAccum = 0
     pcall(function()
-        for _, gI in ipairs(d7Q3z9X5.PlayerGui:GetDescendants()) do
+        local pG = d7Q3z9X5:FindFirstChild("PlayerGui")
+        if not pG then return end
+        for _, gI in ipairs(pG:GetDescendants()) do
             if gI:IsA("GuiObject") and gI.Visible and not gI:IsDescendantOf(s1D6p9B2) then
                 local n = gI.Name:lower()
                 if n:find("skill") or n:find("check") or n:find("needle") or n:find("pointer") or n:find("rotator") or n:find("arrow") then
@@ -1619,7 +1601,7 @@ trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
 end))
 
 -- ==========================================
--- FULLBRIGHT & BOOST FPS DENGAN RESTORE DEFAULT
+-- FULLBRIGHT & BOOST FPS DENGAN RESTORE AMAN (TANPA ERROR ATMOSPHERE)
 -- ==========================================
 local fbEn = false
 local keEn = false
@@ -1633,11 +1615,36 @@ local defaultLightingState = {
     FogEnd = l8M4v6Z2.FogEnd,
     GlobalShadows = l8M4v6Z2.GlobalShadows,
     OutdoorAmbient = l8M4v6Z2.OutdoorAmbient,
-    Effects = {}
+    Effects = {},
+    Atmospheres = {}
 }
+
 for _, fx in ipairs(l8M4v6Z2:GetChildren()) do
-    if fx:IsA("PostEffect") or fx:IsA("Atmosphere") or fx:IsA("BloomEffect") or fx:IsA("BlurEffect") or fx:IsA("SunRaysEffect") or fx:IsA("DepthOfFieldEffect") then
+    if isPostEffectClass(fx) then
         defaultLightingState.Effects[fx] = fx.Enabled
+    elseif fx:IsA("Atmosphere") then
+        defaultLightingState.Atmospheres[fx] = {
+            Density = fx.Density,
+            Glare = fx.Glare,
+            Haze = fx.Haze
+        }
+    end
+end
+
+local function applyBoostLightingOffEffects()
+    for fx, wasEnabled in pairs(defaultLightingState.Effects) do
+        if fx and fx.Parent then
+            pcall(function() fx.Enabled = wasEnabled end)
+        end
+    end
+    for atmo, props in pairs(defaultLightingState.Atmospheres) do
+        if atmo and atmo.Parent then
+            pcall(function()
+                atmo.Density = props.Density
+                atmo.Glare = props.Glare
+                atmo.Haze = props.Haze
+            end)
+        end
     end
 end
 
@@ -1648,12 +1655,8 @@ local function restoreDefaultLighting()
         l8M4v6Z2.FogEnd = defaultLightingState.FogEnd
         l8M4v6Z2.GlobalShadows = defaultLightingState.GlobalShadows
         l8M4v6Z2.OutdoorAmbient = defaultLightingState.OutdoorAmbient
-        for fx, wasEnabled in pairs(defaultLightingState.Effects) do
-            if fx and fx.Parent then
-                fx.Enabled = wasEnabled
-            end
-        end
     end)
+    applyBoostLightingOffEffects()
 end
 
 local savedPartProps = setmetatable({}, { __mode = "k" })
@@ -1748,8 +1751,14 @@ local function aBoost(eN)
             l8M4v6Z2.GlobalShadows = false
             l8M4v6Z2.FogEnd = 100000
             for _, fX in ipairs(l8M4v6Z2:GetChildren()) do
-                if fX:IsA("PostEffect") or fX:IsA("Atmosphere") or fX:IsA("BloomEffect") or fX:IsA("BlurEffect") or fX:IsA("SunRaysEffect") or fX:IsA("DepthOfFieldEffect") then
-                    fX.Enabled = false
+                if isPostEffectClass(fX) then
+                    pcall(function() fX.Enabled = false end)
+                elseif fX:IsA("Atmosphere") then
+                    pcall(function()
+                        fX.Density = 0
+                        fX.Glare = 0
+                        fX.Haze = 0
+                    end)
                 end
             end
             local tR = w4G7s3E1:FindFirstChildOfClass("Terrain")
@@ -1764,6 +1773,8 @@ local function aBoost(eN)
             restoreBoostedObjects()
             if not fbEn then
                 restoreDefaultLighting()
+            else
+                applyBoostLightingOffEffects()
             end
         end
     end)
@@ -1774,7 +1785,7 @@ local function aBoost(eN)
                 if scriptEnded or not fpEn then break end
                 oPart(oB)
                 cT = cT + 1
-                if cT % 350 == 0 then task.wait() end
+                if cT % 400 == 0 then task.wait() end
             end
         end)
     end
@@ -1898,7 +1909,6 @@ local function uESP(pL, eT, eN, tX, cL)
     end
 end
 
--- Cache generator agar tidak memindai seluruh Workspace tiap 0.25 detik
 local cachedGenerators = {}
 local lastGenScan = 0
 
@@ -1940,7 +1950,7 @@ spawnLoop(function()
             end
 
             if geEn or aGR then
-                if (os.clock() - lastGenScan) > 4 or #cachedGenerators == 0 then
+                if (os.clock() - lastGenScan) > 5 or #cachedGenerators == 0 then
                     refreshGeneratorCache()
                 end
                 for _, item in ipairs(cachedGenerators) do
@@ -1987,7 +1997,7 @@ spawnLoop(function()
             end
         end)
     end
-    task.wait(0.4)
+    task.wait(0.5)
 end)
 
 -- ==========================================
