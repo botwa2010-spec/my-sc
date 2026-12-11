@@ -1,56 +1,38 @@
 local _0a1B2c3D = game
-if not _0a1B2c3D then
-    _0a1B2c3D = workspace and workspace.Parent
-end
-if _0a1B2c3D and _0a1B2c3D.IsLoaded and not _0a1B2c3D:IsLoaded() then
-    pcall(function()
-        _0a1B2c3D.Loaded:Wait()
-    end)
+_0a1B2c3D = game
+if not _0a1B2c3D:IsLoaded() then
+    _0a1B2c3D.Loaded:Wait()
 end
 
-local function safeGetService(serviceName)
-    local ok, svc = pcall(function()
-        return _0a1B2c3D:GetService(serviceName)
-    end)
-    if ok and svc then
-        return svc
-    end
-    return _0a1B2c3D:FindFirstChild(serviceName)
-end
+local p9X2m7K4 = _0a1B2c3D:GetService("Players")
+local r5T8n2Q6 = _0a1B2c3D:GetService("RunService")
+local c3W9y1H7 = _0a1B2c3D:GetService("CoreGui")
+local l8M4v6Z2 = _0a1B2c3D:GetService("Lighting")
+local u2P7j5B9 = _0a1B2c3D:GetService("UserInputService")
+local v6K1d8F3 = _0a1B2c3D:GetService("VirtualInputManager")
+local w4G7s3E1 = _0a1B2c3D:GetService("Workspace")
+local e9H2t5R8 = _0a1B2c3D:GetService("ReplicatedStorage")
+local m1Y6c4L0 = _0a1B2c3D:GetService("MarketplaceService")
+local tw7S2p9K = _0a1B2c3D:GetService("TweenService")
 
-local p9X2m7K4 = safeGetService("Players")
-local r5T8n2Q6 = safeGetService("RunService")
-local c3W9y1H7 = safeGetService("CoreGui")
-local l8M4v6Z2 = safeGetService("Lighting")
-local u2P7j5B9 = safeGetService("UserInputService")
-local v6K1d8F3 = safeGetService("VirtualInputManager")
-local w4G7s3E1 = safeGetService("Workspace") or workspace
-local e9H2t5R8 = safeGetService("ReplicatedStorage")
-local m1Y6c4L0 = safeGetService("MarketplaceService")
-local tw7S2p9K = safeGetService("TweenService")
-local tcsSvc = safeGetService("TextChatService")
-
-local d7Q3z9X5 = p9X2m7K4 and p9X2m7K4.LocalPlayer
-if not d7Q3z9X5 and p9X2m7K4 then
+local d7Q3z9X5 = p9X2m7K4.LocalPlayer
+if not d7Q3z9X5 then
     repeat
         task.wait(0.1)
         d7Q3z9X5 = p9X2m7K4.LocalPlayer
     until d7Q3z9X5 ~= nil
 end
 
-local h2N8b4V6 = w4G7s3E1 and w4G7s3E1.CurrentCamera
+local h2N8b4V6 = w4G7s3E1.CurrentCamera
 pcall(function()
-    if w4G7s3E1 then
-        w4G7s3E1:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-            if w4G7s3E1.CurrentCamera then
-                h2N8b4V6 = w4G7s3E1.CurrentCamera
-            end
-        end)
-    end
+    w4G7s3E1:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+        if w4G7s3E1.CurrentCamera then
+            h2N8b4V6 = w4G7s3E1.CurrentCamera
+        end
+    end)
 end)
 
 local u8R3k7M1 = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub%20Neon%20Cyberpunk.png"
-local uUserBadgeUrl = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub_%20Neon%20Cyber%20Dunia.png"
 local f4Y9p2W6 = "rbxassetid://1000753187"
 local c6T1x8J4 = "waguri-hub"
 
@@ -86,26 +68,23 @@ local function isPostEffectClass(inst)
         or inst:IsA("ColorCorrectionEffect")
 end
 
-local function fetchRemoteAsset(url, fileName, fallbackId)
-    local hasGetCustom = (type(getcustomasset) == "function")
-    local hasWriteFile = (type(writefile) == "function")
-    local reqFn = (type(request) == "function" and request)
-        or (type(http_request) == "function" and http_request)
-        or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
-        or nil
-
-    if hasGetCustom and hasWriteFile and (reqFn or (_0a1B2c3D and type(_0a1B2c3D.HttpGet) == "function")) then
+local function f9L2v5S7()
+    if getcustomasset and (request or http_request or (syn and syn.request) or _0a1B2c3D.HttpGet) then
         local o1, a2 = pcall(function()
             local b3 = nil
-            if reqFn then
-                local r5 = reqFn({ Url = url, Method = "GET" })
+            local q4 = request or http_request or (syn and syn.request)
+            if type(q4) == "function" then
+                local r5 = q4({ Url = u8R3k7M1, Method = "GET" })
                 b3 = r5 and (r5.Body or r5.body)
-            elseif _0a1B2c3D and type(_0a1B2c3D.HttpGet) == "function" then
-                b3 = _0a1B2c3D:HttpGet(url)
+            elseif _0a1B2c3D.HttpGet then
+                b3 = _0a1B2c3D:HttpGet(u8R3k7M1)
             end
             if type(b3) == "string" and #b3 > 0 then
-                writefile(fileName, b3)
-                return getcustomasset(fileName)
+                local n6 = "waguri_custom_logo.jpg"
+                if type(writefile) == "function" then
+                    writefile(n6, b3)
+                    return getcustomasset(n6)
+                end
             end
             return nil
         end)
@@ -113,11 +92,10 @@ local function fetchRemoteAsset(url, fileName, fallbackId)
             return a2
         end
     end
-    return fallbackId
+    return f4Y9p2W6
 end
 
-local g5M9c3K8 = fetchRemoteAsset(u8R3k7M1, "waguri_custom_logo.jpg", f4Y9p2W6)
-local gUserBadgeLogo = fetchRemoteAsset(uUserBadgeUrl, "waguri_user_badge.png", g5M9c3K8)
+local g5M9c3K8 = f9L2v5S7()
 
 local s1D6p9B2 = Instance.new("ScreenGui")
 s1D6p9B2.Name = "WaguriHubCompleteUI"
@@ -135,12 +113,12 @@ local function a7W4j2T9(g0)
             end)
         end
     end
-    if not k1 and c3W9y1H7 then
-        k1 = pcall(function()
+    if not k1 then
+        pcall(function()
             g0.Parent = c3W9y1H7
         end)
     end
-    if not g0.Parent and d7Q3z9X5 then
+    if not g0.Parent then
         pcall(function()
             g0.Parent = d7Q3z9X5:WaitForChild("PlayerGui", 5)
         end)
@@ -435,23 +413,16 @@ local function endEntireScript()
     end
     table.clear(activeLoops)
     pcall(function()
-        if d7Q3z9X5 then
-            d7Q3z9X5:SetAttribute("WaguriHubActive", nil)
-        end
-    end)
-    pcall(function()
         if s1D6p9B2 then s1D6p9B2:Destroy() end
     end)
-    if p9X2m7K4 then
-        for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
-            if plr.Character then
-                pcall(function()
-                    for _, tag in ipairs({ "CustomESP_Survivor", "CustomESP_Killer", "WaguriNearestTarget", "WaguriScriptUserBadge" }) do
-                        local obj = plr.Character:FindFirstChild(tag)
-                        if obj then obj:Destroy() end
-                    end
-                end)
-            end
+    for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+        if plr.Character then
+            pcall(function()
+                for _, tag in ipairs({ "CustomESP_Survivor", "CustomESP_Killer", "WaguriNearestTarget" }) do
+                    local obj = plr.Character:FindFirstChild(tag)
+                    if obj then obj:Destroy() end
+                end
+            end)
         end
     end
 end
@@ -507,9 +478,7 @@ i2M6q9B3.Position = UDim2.new(0, 5, 0, 5)
 i2M6q9B3.Size = UDim2.new(0, 48, 0, 48)
 task.spawn(function()
     pcall(function()
-        if p9X2m7K4 and d7Q3z9X5 then
-            i2M6q9B3.Image = p9X2m7K4:GetUserThumbnailAsync(d7Q3z9X5.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
-        end
+        i2M6q9B3.Image = p9X2m7K4:GetUserThumbnailAsync(d7Q3z9X5.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
     end)
 end)
 Instance.new("UICorner", i2M6q9B3).CornerRadius = UDim.new(1, 0)
@@ -520,7 +489,7 @@ u5S9e2T6.BackgroundTransparency = 1
 u5S9e2T6.Position = UDim2.new(0, 58, 0, 4)
 u5S9e2T6.Size = UDim2.new(1, -62, 0, 18)
 u5S9e2T6.Font = Enum.Font.GothamBold
-u5S9e2T6.Text = (d7Q3z9X5 and d7Q3z9X5.Name) or "Player"
+u5S9e2T6.Text = d7Q3z9X5.Name
 u5S9e2T6.TextColor3 = Color3.fromRGB(240, 240, 255)
 u5S9e2T6.TextSize = 11
 u5S9e2T6.TextXAlignment = Enum.TextXAlignment.Left
@@ -629,11 +598,11 @@ local function p3Z8q2K6(n0, cH)
 end
 
 local pInfo = p3Z8q2K6("Info", 480)
-local pMain = p3Z8q2K6("Main", 720)
+local pMain = p3Z8q2K6("Main", 660)
 local pSurv = p3Z8q2K6("Survivor", 480)
 local pVis = p3Z8q2K6("Visual", 920)
 local pCross = p3Z8q2K6("Crosshair", 680)
-local pKill = p3Z8q2K6("Killer", 360)
+local pKill = p3Z8q2K6("Killer", 300)
 local pTp = p3Z8q2K6("Teleport", 240)
 pInfo.Visible = true
 
@@ -725,106 +694,6 @@ local function t6R2j9M4(pG, tT, cB, initialOn)
         sS(not sT, false)
     end)
     return cN, sS
-end
-
-local function toggleWithKeybindRow(pG, tT, defaultKeyCode, onToggle, onKeyChanged)
-    local cN = Instance.new("Frame")
-    cN.Name = tT
-    cN.Parent = pG
-    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
-    cN.BackgroundTransparency = 0.1
-    cN.Size = UDim2.new(1, -8, 0, 36)
-    Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
-
-    local lB = Instance.new("TextLabel")
-    lB.Parent = cN
-    lB.BackgroundTransparency = 1
-    lB.Position = UDim2.new(0, 10, 0, 0)
-    lB.Size = UDim2.new(1, -116, 1, 0)
-    lB.Font = Enum.Font.GothamSemibold
-    lB.Text = tT
-    lB.TextColor3 = Color3.fromRGB(230, 230, 240)
-    lB.TextSize = 11
-    lB.TextXAlignment = Enum.TextXAlignment.Left
-    lB.TextTruncate = Enum.TextTruncate.AtEnd
-
-    local keyBtn = Instance.new("TextButton")
-    keyBtn.Name = "KeybindEllipsisBtn"
-    keyBtn.Parent = cN
-    keyBtn.BackgroundColor3 = Color3.fromRGB(45, 35, 78)
-    keyBtn.Position = UDim2.new(1, -104, 0.5, -11)
-    keyBtn.Size = UDim2.new(0, 44, 0, 22)
-    keyBtn.Font = Enum.Font.GothamBold
-    keyBtn.Text = defaultKeyCode and (defaultKeyCode.Name .. " ...") or "..."
-    keyBtn.TextColor3 = Color3.fromRGB(0, 255, 200)
-    keyBtn.TextSize = 10
-    Instance.new("UICorner", keyBtn).CornerRadius = UDim.new(0, 4)
-
-    local bN = Instance.new("TextButton")
-    bN.Parent = cN
-    bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
-    bN.Position = UDim2.new(1, -54, 0.5, -11)
-    bN.Size = UDim2.new(0, 44, 0, 22)
-    bN.Font = Enum.Font.GothamBold
-    bN.Text = "OFF"
-    bN.TextColor3 = Color3.fromRGB(255, 100, 100)
-    bN.TextSize = 11
-    Instance.new("UICorner", bN).CornerRadius = UDim.new(0, 4)
-
-    local sT = false
-    local currentKey = defaultKeyCode
-    local listeningKey = false
-
-    local function setToggleState(nS, skipCb)
-        sT = nS
-        if sT then
-            bN.Text = "ON"
-            bN.TextColor3 = Color3.fromRGB(100, 255, 100)
-            bN.BackgroundColor3 = Color3.fromRGB(25, 65, 35)
-        else
-            bN.Text = "OFF"
-            bN.TextColor3 = Color3.fromRGB(255, 100, 100)
-            bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
-        end
-        if not skipCb and type(onToggle) == "function" then
-            pcall(onToggle, sT)
-        end
-    end
-
-    keyBtn.MouseButton1Click:Connect(function()
-        listeningKey = true
-        keyBtn.Text = "..."
-        keyBtn.BackgroundColor3 = Color3.fromRGB(115, 45, 185)
-        keyBtn.TextColor3 = Color3.fromRGB(255, 240, 100)
-    end)
-
-    if u2P7j5B9 then
-        trackConn(u2P7j5B9.InputBegan:Connect(function(inputObj, gameProcessed)
-            if scriptEnded then return end
-            if inputObj.UserInputType == Enum.UserInputType.Keyboard then
-                if listeningKey then
-                    listeningKey = false
-                    currentKey = inputObj.KeyCode
-                    keyBtn.Text = currentKey.Name .. " ..."
-                    keyBtn.BackgroundColor3 = Color3.fromRGB(45, 35, 78)
-                    keyBtn.TextColor3 = Color3.fromRGB(0, 255, 200)
-                    if type(onKeyChanged) == "function" then
-                        pcall(onKeyChanged, currentKey)
-                    end
-                    return
-                end
-                if not gameProcessed and currentKey and inputObj.KeyCode == currentKey then
-                    setToggleState(not sT, false)
-                end
-            end
-        end))
-    end
-
-    bN.MouseButton1Click:Connect(function()
-        setToggleState(not sT, false)
-    end)
-
-    return cN, setToggleState
 end
 
 local function actBtn(pG, tT, bTxt, cB)
@@ -928,18 +797,16 @@ local function s4Y7p3F1(pG, tT, mN, mX, dV, sX, oC)
             uI(iP)
         end
     end))
-    if u2P7j5B9 then
-        trackConn(u2P7j5B9.InputChanged:Connect(function(iP)
-            if dG and (iP.UserInputType == Enum.UserInputType.MouseMovement or iP.UserInputType == Enum.UserInputType.Touch) then
-                uI(iP)
-            end
-        end))
-        trackConn(u2P7j5B9.InputEnded:Connect(function(iP)
-            if iP.UserInputType == Enum.UserInputType.MouseButton1 or iP.UserInputType == Enum.UserInputType.Touch then
-                dG = false
-            end
-        end))
-    end
+    trackConn(u2P7j5B9.InputChanged:Connect(function(iP)
+        if dG and (iP.UserInputType == Enum.UserInputType.MouseMovement or iP.UserInputType == Enum.UserInputType.Touch) then
+            uI(iP)
+        end
+    end))
+    trackConn(u2P7j5B9.InputEnded:Connect(function(iP)
+        if iP.UserInputType == Enum.UserInputType.MouseButton1 or iP.UserInputType == Enum.UserInputType.Touch then
+            dG = false
+        end
+    end))
     return cN, sV
 end
 
@@ -1064,11 +931,9 @@ local mCrd = i8N4r2Z6(pInfo, "Credit", c6T1x8J4)
 local gName = nil
 task.spawn(function()
     pcall(function()
-        if m1Y6c4L0 and _0a1B2c3D then
-            local iN = m1Y6c4L0:GetProductInfoAsync(_0a1B2c3D.PlaceId)
-            if iN and iN.Name and iN.Name ~= "" then
-                gName = iN.Name
-            end
+        local iN = m1Y6c4L0:GetProductInfoAsync(_0a1B2c3D.PlaceId)
+        if iN and iN.Name and iN.Name ~= "" then
+            gName = iN.Name
         end
     end)
 end)
@@ -1077,41 +942,37 @@ local lFPS = 60
 local fAcc = 0
 local rFrm = 0
 local statsUiAccum = 0
-if r5T8n2Q6 then
-    trackConn(r5T8n2Q6.RenderStepped:Connect(function(dT)
-        if scriptEnded then return end
-        local dtSafe = dT or 0.016
-        rFrm = rFrm + 1
-        fAcc = fAcc + dtSafe
-        if fAcc >= 0.5 then
-            lFPS = math.floor((rFrm / fAcc) + 0.5)
-            fAcc = 0
-            rFrm = 0
+trackConn(r5T8n2Q6.RenderStepped:Connect(function(dT)
+    if scriptEnded then return end
+    local dtSafe = dT or 0.016
+    rFrm = rFrm + 1
+    fAcc = fAcc + dtSafe
+    if fAcc >= 0.5 then
+        lFPS = math.floor((rFrm / fAcc) + 0.5)
+        fAcc = 0
+        rFrm = 0
+    end
+    statsUiAccum = statsUiAccum + dtSafe
+    if statsUiAccum >= 0.35 then
+        statsUiAccum = 0
+        local pP = 0
+        pcall(function()
+            pP = math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5)
+        end)
+        if m4F8e1Y6.Visible then
+            j8V4g1Y9.Text = string.format("Ping: %dms\nFPS: %d", pP, lFPS)
         end
-        statsUiAccum = statsUiAccum + dtSafe
-        if statsUiAccum >= 0.35 then
-            statsUiAccum = 0
-            local pP = 0
-            pcall(function()
-                if d7Q3z9X5 and d7Q3z9X5.GetNetworkPing then
-                    pP = math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5)
-                end
-            end)
-            if m4F8e1Y6.Visible then
-                j8V4g1Y9.Text = string.format("Ping: %dms\nFPS: %d", pP, lFPS)
-            end
-            if e1B5c8H2 and f7Q2m6W4.Visible then
-                t4W8k2G6.Text = string.format("FPS: %d | Ping: %dms", lFPS, pP)
-            end
+        if e1B5c8H2 and f7Q2m6W4.Visible then
+            t4W8k2G6.Text = string.format("FPS: %d | Ping: %dms", lFPS, pP)
         end
-    end))
-end
+    end
+end))
 
 spawnLoop(function()
-    if m4F8e1Y6.Visible and pInfo.Visible and p9X2m7K4 and d7Q3z9X5 and _0a1B2c3D then
+    if m4F8e1Y6.Visible and pInfo.Visible then
         pcall(function()
             mMap.ValueLabel.Text = gName or ("Place #" .. tostring(_0a1B2c3D.PlaceId))
-            local pP = d7Q3z9X5.GetNetworkPing and math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5) or 0
+            local pP = math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5)
             mPPing.ValueLabel.Text = pP .. " ms"
             mSPing.ValueLabel.Text = math.clamp(pP + math.random(2, 6), 10, 120) .. " ms"
             mFPS.ValueLabel.Text = lFPS .. " FPS"
@@ -1121,123 +982,6 @@ spawnLoop(function()
         end)
     end
     task.wait(1.2)
-end)
-
--- ==========================================
--- DETEKSI SESAMA PENGGUNA SCRIPT (LOGO KECIL DI ATAS KEPALA)
--- ==========================================
-local scriptUserDetectEn = false
-local knownScriptUsers = {}
-
-local function markSelfUsingScript(enabled)
-    pcall(function()
-        if d7Q3z9X5 then
-            if enabled then
-                d7Q3z9X5:SetAttribute("WaguriHubActive", true)
-                d7Q3z9X5:SetAttribute("WaguriHubTag", "waguri-hub")
-                knownScriptUsers[d7Q3z9X5.UserId] = true
-            else
-                d7Q3z9X5:SetAttribute("WaguriHubActive", false)
-            end
-        end
-    end)
-end
-
-local function isFellowScriptUser(plr)
-    if not plr or plr == d7Q3z9X5 then return false end
-    if knownScriptUsers[plr.UserId] then
-        return true
-    end
-    local ok, flag = pcall(function()
-        return plr:GetAttribute("WaguriHubActive") == true or plr:GetAttribute("WaguriHubTag") == "waguri-hub"
-    end)
-    if ok and flag then
-        knownScriptUsers[plr.UserId] = true
-        return true
-    end
-    return false
-end
-
-local function updateFellowHeadBadge(plr, showBadge)
-    if not plr or not plr.Character then return end
-    local head = plr.Character:FindFirstChild("Head") or plr.Character:FindFirstChild("HumanoidRootPart")
-    if not head then return end
-    local existing = plr.Character:FindFirstChild("WaguriScriptUserBadge")
-    if showBadge and scriptUserDetectEn and isFellowScriptUser(plr) then
-        if not existing then
-            local bb = Instance.new("BillboardGui")
-            bb.Name = "WaguriScriptUserBadge"
-            bb.Adornee = head
-            bb.Size = UDim2.new(0, 26, 0, 26)
-            bb.StudsOffset = Vector3.new(0, 1.85, 0)
-            bb.AlwaysOnTop = true
-            bb.MaxDistance = 120
-            bb.Parent = plr.Character
-
-            local img = Instance.new("ImageLabel")
-            img.Name = "BadgeIcon"
-            img.Parent = bb
-            img.BackgroundTransparency = 1
-            img.Size = UDim2.new(1, 0, 1, 0)
-            img.Image = gUserBadgeLogo
-            img.ScaleType = Enum.ScaleType.Crop
-            Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
-
-            local stroke = Instance.new("UIStroke")
-            stroke.Color = Color3.fromRGB(0, 255, 200)
-            stroke.Thickness = 1.2
-            stroke.Parent = img
-        else
-            local icon = existing:FindFirstChild("BadgeIcon")
-            if icon and icon:IsA("ImageLabel") then
-                icon.Image = gUserBadgeLogo
-            end
-        end
-    elseif existing then
-        pcall(function() existing:Destroy() end)
-    end
-end
-
-local function syncAllFellowBadges()
-    if not p9X2m7K4 then return end
-    for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
-        if plr ~= d7Q3z9X5 then
-            updateFellowHeadBadge(plr, scriptUserDetectEn and isFellowScriptUser(plr))
-        end
-    end
-end
-
-if tcsSvc and tcsSvc.MessageReceived then
-    trackConn(tcsSvc.MessageReceived:Connect(function(msg)
-        if scriptEnded then return end
-        local txt = tostring(msg.Text or "")
-        if txt == "[WAGURI_HUB_PING_V1]" and msg.TextSource and p9X2m7K4 then
-            local sender = p9X2m7K4:GetPlayerByUserId(msg.TextSource.UserId)
-            if sender and sender ~= d7Q3z9X5 then
-                knownScriptUsers[sender.UserId] = true
-                if scriptUserDetectEn then
-                    updateFellowHeadBadge(sender, true)
-                end
-            end
-        end
-    end))
-end
-
-spawnLoop(function()
-    if scriptUserDetectEn then
-        markSelfUsingScript(true)
-        pcall(function()
-            if tcsSvc and tcsSvc.ChatInputConfiguration and tcsSvc.ChatInputConfiguration.TargetTextChannel then
-                tcsSvc.ChatInputConfiguration.TargetTextChannel:SendAsync("[WAGURI_HUB_PING_V1]")
-            end
-        end)
-        syncAllFellowBadges()
-    elseif p9X2m7K4 then
-        for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
-            updateFellowHeadBadge(plr, false)
-        end
-    end
-    task.wait(2.5)
 end)
 
 local fEn = false
@@ -1305,7 +1049,7 @@ end
 
 local function rLock(cH, hM)
     pcall(function()
-        local cM = w4G7s3E1 and w4G7s3E1.CurrentCamera
+        local cM = w4G7s3E1.CurrentCamera
         if cM and cM.CameraType ~= Enum.CameraType.Custom then
             cM.CameraType = Enum.CameraType.Custom
             if hM then cM.CameraSubject = hM end
@@ -1355,35 +1099,33 @@ local function aSkip(cH, hM)
         end
     end)
     local cSc = false
-    pcall(function() cSc = (w4G7s3E1 and w4G7s3E1.CurrentCamera and w4G7s3E1.CurrentCamera.CameraType == Enum.CameraType.Scriptable) end)
+    pcall(function() cSc = (w4G7s3E1.CurrentCamera and w4G7s3E1.CurrentCamera.CameraType == Enum.CameraType.Scriptable) end)
     if sK or cSc or (hM and (hM.WalkSpeed <= 2 or hM.PlatformStand or not hM.AutoRotate)) then
         rLock(cH, hM)
     end
 end
 
-if d7Q3z9X5 then
-    trackConn(d7Q3z9X5.CharacterAdded:Connect(function(nC)
-        if skEn and not scriptEnded then
-            task.spawn(function()
-                local hM = nC:WaitForChild("Humanoid", 5)
-                for _ = 1, 15 do
-                    if scriptEnded or not skEn then break end
-                    aSkip(nC, hM)
-                    task.wait(0.15)
-                end
-            end)
-        end
-    end))
-end
+trackConn(d7Q3z9X5.CharacterAdded:Connect(function(nC)
+    if skEn and not scriptEnded then
+        task.spawn(function()
+            local hM = nC:WaitForChild("Humanoid", 5)
+            for _ = 1, 15 do
+                if scriptEnded or not skEn then break end
+                aSkip(nC, hM)
+                task.wait(0.15)
+            end
+        end)
+    end
+end))
 
 t6R2j9M4(pMain, "Fly Mode (Analog + WASD) [ P ]", function(sT)
     fEn = sT
-    if not sT and d7Q3z9X5 then cFly(d7Q3z9X5.Character) end
+    if not sT then cFly(d7Q3z9X5.Character) end
 end)
 s4Y7p3F1(pMain, "Kecepatan Fly", 15, 150, 65, "stud/s", function(vL) fSpd = vL end)
 t6R2j9M4(pMain, "Speed Boost", function(sT)
     spEn = sT
-    if not sT and d7Q3z9X5 and d7Q3z9X5.Character then
+    if not sT and d7Q3z9X5.Character then
         local hM = d7Q3z9X5.Character:FindFirstChildOfClass("Humanoid")
         if hM then hM.WalkSpeed = 16 end
     end
@@ -1392,7 +1134,7 @@ s4Y7p3F1(pMain, "Kecepatan Jalan (Speed)", 16, 100, 42, "WS", function(vL) mSpd 
 t6R2j9M4(pMain, "Safe Cap (Rem Kecepatan)", function(sT) sCap = sT end)
 t6R2j9M4(pMain, "Skip Animasi (Match / Hook / Hit / Palet / Gen Kill)", function(sT)
     skEn = sT
-    if sT and d7Q3z9X5 then
+    if sT then
         local cH = d7Q3z9X5.Character
         aSkip(cH, cH and cH:FindFirstChildOfClass("Humanoid"))
     end
@@ -1401,21 +1143,14 @@ t6R2j9M4(pMain, "Deteksi Next Match (Killer & Map)", function(sT)
     d2X7n5V1 = sT
     k9M4p1S8.Visible = sT
 end, true)
-t6R2j9M4(pMain, "Deteksi Sesama Pengguna Script (Logo Kepala)", function(sT)
-    scriptUserDetectEn = sT
-    markSelfUsingScript(sT)
-    syncAllFellowBadges()
-end)
 
-if u2P7j5B9 then
-    trackConn(u2P7j5B9.InputBegan:Connect(function(iP, gP)
-        if scriptEnded then return end
-        if not gP and iP.UserInputType == Enum.UserInputType.Keyboard and iP.KeyCode == Enum.KeyCode.P then
-            fEn = not fEn
-            if not fEn and d7Q3z9X5 then cFly(d7Q3z9X5.Character) end
-        end
-    end))
-end
+trackConn(u2P7j5B9.InputBegan:Connect(function(iP, gP)
+    if scriptEnded then return end
+    if not gP and iP.UserInputType == Enum.UserInputType.Keyboard and iP.KeyCode == Enum.KeyCode.P then
+        fEn = not fEn
+        if not fEn then cFly(d7Q3z9X5.Character) end
+    end
+end))
 
 local function gVec(hM, cM)
     local mD = hM and hM.MoveDirection or Vector3.zero
@@ -1427,19 +1162,19 @@ local function gVec(hM, cM)
         local fA = mD:Dot(fF)
         local rA = mD:Dot(rF)
         local vA = 0
-        if u2P7j5B9 and u2P7j5B9:IsKeyDown(Enum.KeyCode.Space) then vA = vA + 1 end
-        if u2P7j5B9 and (u2P7j5B9:IsKeyDown(Enum.KeyCode.LeftControl) or u2P7j5B9:IsKeyDown(Enum.KeyCode.C)) then vA = vA - 1 end
+        if u2P7j5B9:IsKeyDown(Enum.KeyCode.Space) then vA = vA + 1 end
+        if u2P7j5B9:IsKeyDown(Enum.KeyCode.LeftControl) or u2P7j5B9:IsKeyDown(Enum.KeyCode.C) then vA = vA - 1 end
         local cB = (cM.CFrame.LookVector * fA) + (cM.CFrame.RightVector * rA) + (Vector3.yAxis * vA)
         if cB.Magnitude > 1 then cB = cB.Unit end
         return cB
     end
     local kV = Vector3.zero
-    if u2P7j5B9 and u2P7j5B9:IsKeyDown(Enum.KeyCode.W) then kV = kV + cM.CFrame.LookVector end
-    if u2P7j5B9 and u2P7j5B9:IsKeyDown(Enum.KeyCode.S) then kV = kV - cM.CFrame.LookVector end
-    if u2P7j5B9 and u2P7j5B9:IsKeyDown(Enum.KeyCode.D) then kV = kV + cM.CFrame.RightVector end
-    if u2P7j5B9 and u2P7j5B9:IsKeyDown(Enum.KeyCode.A) then kV = kV - cM.CFrame.RightVector end
-    if u2P7j5B9 and u2P7j5B9:IsKeyDown(Enum.KeyCode.Space) then kV = kV + Vector3.yAxis end
-    if u2P7j5B9 and (u2P7j5B9:IsKeyDown(Enum.KeyCode.LeftControl) or u2P7j5B9:IsKeyDown(Enum.KeyCode.C)) then kV = kV - Vector3.yAxis end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.W) then kV = kV + cM.CFrame.LookVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.S) then kV = kV - cM.CFrame.LookVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.D) then kV = kV + cM.CFrame.RightVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.A) then kV = kV - cM.CFrame.RightVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.Space) then kV = kV + Vector3.yAxis end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.LeftControl) or u2P7j5B9:IsKeyDown(Enum.KeyCode.C) then kV = kV - Vector3.yAxis end
     if kV.Magnitude > 0 then return kV.Unit end
     return Vector3.zero
 end
@@ -1450,8 +1185,6 @@ local kHitEn = false
 local kHitSz = 10
 local kNearEn = false
 local kNearHl = nil
-local kAutoLockSurvi = false
-local kAutoLockKey = Enum.KeyCode.Q
 local gEn = false
 local sWS = 16
 local sJP = 50
@@ -1480,33 +1213,11 @@ local function clearNearHl()
     end
 end
 
-local function findNearestSurvivorTarget(originPos)
-    local bestTargetPart = nil
-    local bestChar = nil
-    local bestDist = math.huge
-    if not p9X2m7K4 then return nil, nil, math.huge end
-    for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
-        if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
-            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-            local targetPart = plr.Character:FindFirstChild("HumanoidRootPart") or plr.Character:FindFirstChild("Head")
-            if targetPart and (not hum or hum.Health > 0) then
-                local dist = (originPos - targetPart.Position).Magnitude
-                if dist < bestDist then
-                    bestDist = dist
-                    bestTargetPart = targetPart
-                    bestChar = plr.Character
-                end
-            end
-        end
-    end
-    return bestTargetPart, bestChar, bestDist
-end
-
 local fList = { "Downed", "IsDowned", "Knocked", "Injured", "IsInjured", "OneHit", "Hurt", "Wounded", "Bleeding", "IsBleeding", "Blood", "Hooked", "IsHooked", "OnHook", "Carried", "IsCarried", "Grabbed", "Stunned", "Ragdoll" }
 
 local function hJmp(hD)
     pcall(function()
-        local pG = d7Q3z9X5 and d7Q3z9X5:FindFirstChild("PlayerGui")
+        local pG = d7Q3z9X5:FindFirstChild("PlayerGui")
         if not pG then return end
         local tG = pG:FindFirstChild("TouchGui")
         if tG then
@@ -1543,110 +1254,103 @@ local function sInj(cH, rT, hM)
 end
 
 local movementFrameAccum = 0
-if r5T8n2Q6 then
-    trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
-        if scriptEnded then return end
-        local cH = d7Q3z9X5 and d7Q3z9X5.Character
-        local rP = cH and cH:FindFirstChild("HumanoidRootPart")
-        local hM = cH and cH:FindFirstChildOfClass("Humanoid")
+trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
+    if scriptEnded then return end
+    local cH = d7Q3z9X5.Character
+    local rP = cH and cH:FindFirstChild("HumanoidRootPart")
+    local hM = cH and cH:FindFirstChildOfClass("Humanoid")
 
-        if skEn then aSkip(cH, hM) end
+    if skEn then aSkip(cH, hM) end
 
-        if spEn and hM then
-            local tW = sCap and math.min(mSpd, 30) or mSpd
-            if math.abs(hM.WalkSpeed - tW) > 0.25 then hM.WalkSpeed = tW end
-        elseif kSpdEn and hM then
-            if math.abs(hM.WalkSpeed - kWalkSpd) > 0.25 then hM.WalkSpeed = kWalkSpd end
+    if spEn and hM then
+        local tW = sCap and math.min(mSpd, 30) or mSpd
+        if math.abs(hM.WalkSpeed - tW) > 0.25 then hM.WalkSpeed = tW end
+    elseif kSpdEn and hM then
+        if math.abs(hM.WalkSpeed - kWalkSpd) > 0.25 then hM.WalkSpeed = kWalkSpd end
+    end
+
+    if fEn and rP and hM then
+        local gY = rP:FindFirstChild("WaguriFlyGyro")
+        local vL = rP:FindFirstChild("WaguriFlyVel")
+        if not gY then
+            gY = Instance.new("BodyGyro")
+            gY.Name = "WaguriFlyGyro"
+            gY.P = 9000
+            gY.maxTorque = Vector3.new(9e5, 9e5, 9e5)
+            gY.Parent = rP
+        end
+        if not vL then
+            vL = Instance.new("BodyVelocity")
+            vL.Name = "WaguriFlyVel"
+            vL.maxForce = Vector3.new(9e5, 9e5, 9e5)
+            vL.Parent = rP
+        end
+        gY.CFrame = CFrame.lookAt(rP.Position, rP.Position + h2N8b4V6.CFrame.LookVector)
+        local mV = gVec(hM, h2N8b4V6)
+        local aFS = sCap and math.min(fSpd, 42) or fSpd
+        vL.Velocity = mV * aFS
+    else
+        cFly(cH)
+    end
+
+    movementFrameAccum = movementFrameAccum + (dt or 0.016)
+    if movementFrameAccum >= 0.12 then
+        movementFrameAccum = 0
+        if gEn and cH then
+            sInj(cH, rP, hM)
         end
 
-        if kAutoLockSurvi and h2N8b4V6 then
-            local refPos = (rP and rP.Position) or h2N8b4V6.CFrame.Position
-            local targetPart = findNearestSurvivorTarget(refPos)
-            if targetPart then
-                pcall(function()
-                    local camPos = h2N8b4V6.CFrame.Position
-                    local aimPos = targetPart.Position + Vector3.new(0, 1.1, 0)
-                    local desiredCf = CFrame.lookAt(camPos, aimPos)
-                    h2N8b4V6.CFrame = h2N8b4V6.CFrame:Lerp(desiredCf, math.clamp((dt or 0.016) * 14, 0.05, 0.65))
-                end)
-            end
-        end
-
-        if fEn and rP and hM and h2N8b4V6 then
-            local gY = rP:FindFirstChild("WaguriFlyGyro")
-            local vL = rP:FindFirstChild("WaguriFlyVel")
-            if not gY then
-                gY = Instance.new("BodyGyro")
-                gY.Name = "WaguriFlyGyro"
-                gY.P = 9000
-                gY.maxTorque = Vector3.new(9e5, 9e5, 9e5)
-                gY.Parent = rP
-            end
-            if not vL then
-                vL = Instance.new("BodyVelocity")
-                vL.Name = "WaguriFlyVel"
-                vL.maxForce = Vector3.new(9e5, 9e5, 9e5)
-                vL.Parent = rP
-            end
-            gY.CFrame = CFrame.lookAt(rP.Position, rP.Position + h2N8b4V6.CFrame.LookVector)
-            local mV = gVec(hM, h2N8b4V6)
-            local aFS = sCap and math.min(fSpd, 42) or fSpd
-            vL.Velocity = mV * aFS
-        else
-            cFly(cH)
-        end
-
-        movementFrameAccum = movementFrameAccum + (dt or 0.016)
-        if movementFrameAccum >= 0.12 then
-            movementFrameAccum = 0
-            if gEn and cH then
-                sInj(cH, rP, hM)
-            end
-
-            if rP and (kHitEn or kNearEn) and p9X2m7K4 then
-                local _, bestChar = findNearestSurvivorTarget(rP.Position)
-                if kHitEn then
-                    for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
-                        if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
-                            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-                            if hrp then
-                                pcall(function()
-                                    hrp.Size = Vector3.new(kHitSz, kHitSz, kHitSz)
-                                    hrp.Transparency = 0.75
-                                    hrp.BrickColor = BrickColor.new("Really red")
-                                    hrp.Material = Enum.Material.Neon
-                                    hrp.CanCollide = false
-                                end)
+        if rP and (kHitEn or kNearEn) then
+            local bestChar = nil
+            local bestDist = math.huge
+            for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+                if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
+                    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        if kHitEn then
+                            pcall(function()
+                                hrp.Size = Vector3.new(kHitSz, kHitSz, kHitSz)
+                                hrp.Transparency = 0.75
+                                hrp.BrickColor = BrickColor.new("Really red")
+                                hrp.Material = Enum.Material.Neon
+                                hrp.CanCollide = false
+                            end)
+                        end
+                        if kNearEn then
+                            local dist = (rP.Position - hrp.Position).Magnitude
+                            if dist < bestDist then
+                                bestDist = dist
+                                bestChar = plr.Character
                             end
                         end
                     end
                 end
-                if kNearEn then
-                    if bestChar then
-                        if not kNearHl or kNearHl.Parent ~= bestChar then
-                            clearNearHl()
-                            local hl = Instance.new("Highlight")
-                            hl.Name = "WaguriNearestTarget"
-                            hl.Adornee = bestChar
-                            hl.FillColor = Color3.fromRGB(255, 40, 120)
-                            hl.OutlineColor = Color3.fromRGB(255, 255, 255)
-                            hl.FillTransparency = 0.25
-                            hl.OutlineTransparency = 0
-                            hl.Parent = bestChar
-                            kNearHl = hl
-                        end
-                    else
+            end
+            if kNearEn then
+                if bestChar then
+                    if not kNearHl or kNearHl.Parent ~= bestChar then
                         clearNearHl()
+                        local hl = Instance.new("Highlight")
+                        hl.Name = "WaguriNearestTarget"
+                        hl.Adornee = bestChar
+                        hl.FillColor = Color3.fromRGB(255, 40, 120)
+                        hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                        hl.FillTransparency = 0.25
+                        hl.OutlineTransparency = 0
+                        hl.Parent = bestChar
+                        kNearHl = hl
                     end
                 else
                     clearNearHl()
                 end
-            elseif not kNearEn then
+            else
                 clearNearHl()
             end
+        elseif not kNearEn then
+            clearNearHl()
         end
-    end))
-end
+    end
+end))
 
 -- ==========================================
 -- DETEKSI NEXT MAP & KILLER (LOBI + VIOLENCE DISTRICT)
@@ -1683,7 +1387,7 @@ local function rPlr(rV)
     local sT = tostring(rV)
     if sT == "" or sT == "0" or sT == "None" or sT == "Nil" then return nil, nil end
     local nI = tonumber(sT)
-    if nI and nI > 10000 and p9X2m7K4 then
+    if nI and nI > 10000 then
         local pL = p9X2m7K4:GetPlayerByUserId(math.floor(nI))
         if pL then return pL.Name, pL.DisplayName end
         for _, p in ipairs(p9X2m7K4:GetPlayers()) do
@@ -1691,11 +1395,9 @@ local function rPlr(rV)
         end
         return "ID:" .. tostring(math.floor(nI)), nil
     end
-    if p9X2m7K4 then
-        for _, p in ipairs(p9X2m7K4:GetPlayers()) do
-            if p.Name:lower() == sT:lower() or p.DisplayName:lower() == sT:lower() then
-                return p.Name, p.DisplayName
-            end
+    for _, p in ipairs(p9X2m7K4:GetPlayers()) do
+        if p.Name:lower() == sT:lower() or p.DisplayName:lower() == sT:lower() then
+            return p.Name, p.DisplayName
         end
     end
     return sT, nil
@@ -1712,12 +1414,8 @@ end
 
 local function sNext()
     local nU, nD, kT, nM = nil, nil, nil, nil
-    local cList = {}
-    if e9H2t5R8 then table.insert(cList, e9H2t5R8) end
-    if w4G7s3E1 then table.insert(cList, w4G7s3E1) end
-    if p9X2m7K4 then
-        for _, p in ipairs(p9X2m7K4:GetPlayers()) do table.insert(cList, p) end
-    end
+    local cList = { e9H2t5R8, w4G7s3E1 }
+    for _, p in ipairs(p9X2m7K4:GetPlayers()) do table.insert(cList, p) end
 
     local function iC(rO)
         for _, oB in ipairs(rO:GetDescendants()) do
@@ -1768,7 +1466,7 @@ local function sNext()
     for _, c in ipairs(cList) do pcall(function() iC(c) end) end
 
     pcall(function()
-        local pG = d7Q3z9X5 and d7Q3z9X5:FindFirstChild("PlayerGui")
+        local pG = d7Q3z9X5:FindFirstChild("PlayerGui")
         if pG then
             for _, gI in ipairs(pG:GetDescendants()) do
                 if not gI:IsDescendantOf(s1D6p9B2) and (gI:IsA("TextLabel") or gI:IsA("TextButton") or gI:IsA("TextBox")) then
@@ -1813,28 +1511,24 @@ end)
 
 local fCam = false
 t6R2j9M4(pMain, "Free Camera / Shift Lock [ L ]", function(sT) fCam = sT end)
-if u2P7j5B9 then
-    trackConn(u2P7j5B9.InputBegan:Connect(function(iP, gP)
-        if scriptEnded then return end
-        if not gP and iP.UserInputType == Enum.UserInputType.Keyboard and iP.KeyCode == Enum.KeyCode.L then
-            fCam = not fCam
-        end
-    end))
-end
-if r5T8n2Q6 and u2P7j5B9 then
-    trackConn(r5T8n2Q6.RenderStepped:Connect(function()
-        if scriptEnded then return end
-        if fCam then
-            u2P7j5B9.MouseBehavior = Enum.MouseBehavior.LockCenter
-        elseif u2P7j5B9.MouseBehavior == Enum.MouseBehavior.LockCenter then
-            u2P7j5B9.MouseBehavior = Enum.MouseBehavior.Default
-        end
-    end))
-end
+trackConn(u2P7j5B9.InputBegan:Connect(function(iP, gP)
+    if scriptEnded then return end
+    if not gP and iP.UserInputType == Enum.UserInputType.Keyboard and iP.KeyCode == Enum.KeyCode.L then
+        fCam = not fCam
+    end
+end))
+trackConn(r5T8n2Q6.RenderStepped:Connect(function()
+    if scriptEnded then return end
+    if fCam then
+        u2P7j5B9.MouseBehavior = Enum.MouseBehavior.LockCenter
+    elseif u2P7j5B9.MouseBehavior == Enum.MouseBehavior.LockCenter then
+        u2P7j5B9.MouseBehavior = Enum.MouseBehavior.Default
+    end
+end))
 
 t6R2j9M4(pSurv, "God Mode (Client Attempt)", function(sT)
     gEn = sT
-    local cH = d7Q3z9X5 and d7Q3z9X5.Character
+    local cH = d7Q3z9X5.Character
     local hM = cH and cH:FindFirstChildOfClass("Humanoid")
     local rT = cH and cH:FindFirstChild("HumanoidRootPart")
     if sT then
@@ -1866,47 +1560,45 @@ s4Y7p3F1(pSurv, "Parry Radius", 1, 50, 15, "studs", function(vL) pRad = vL end)
 
 local pSC = {}
 local scAccum = 0
-if r5T8n2Q6 and v6K1d8F3 then
-    trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
-        if scriptEnded or not aSK then return end
-        scAccum = scAccum + (dt or 0.016)
-        if scAccum < 0.08 then return end
-        scAccum = 0
-        pcall(function()
-            local pG = d7Q3z9X5 and d7Q3z9X5:FindFirstChild("PlayerGui")
-            if not pG then return end
-            for _, gI in ipairs(pG:GetDescendants()) do
-                if gI:IsA("GuiObject") and gI.Visible and not gI:IsDescendantOf(s1D6p9B2) then
-                    local n = gI.Name:lower()
-                    if n:find("skill") or n:find("check") or n:find("needle") or n:find("pointer") or n:find("rotator") or n:find("arrow") then
-                        local nD = gI
-                        local pO = nD.Parent
-                        if pO and not pSC[pO] then
-                            local sZ = nil
-                            for _, cH in ipairs(pO:GetChildren()) do
-                                local cN = cH.Name:lower()
-                                if cN:find("zone") or cN:find("white") or cN:find("success") or cN:find("target") or cN:find("area") then
-                                    sZ = cH
-                                    break
-                                end
+trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
+    if scriptEnded or not aSK then return end
+    scAccum = scAccum + (dt or 0.016)
+    if scAccum < 0.08 then return end
+    scAccum = 0
+    pcall(function()
+        local pG = d7Q3z9X5:FindFirstChild("PlayerGui")
+        if not pG then return end
+        for _, gI in ipairs(pG:GetDescendants()) do
+            if gI:IsA("GuiObject") and gI.Visible and not gI:IsDescendantOf(s1D6p9B2) then
+                local n = gI.Name:lower()
+                if n:find("skill") or n:find("check") or n:find("needle") or n:find("pointer") or n:find("rotator") or n:find("arrow") then
+                    local nD = gI
+                    local pO = nD.Parent
+                    if pO and not pSC[pO] then
+                        local sZ = nil
+                        for _, cH in ipairs(pO:GetChildren()) do
+                            local cN = cH.Name:lower()
+                            if cN:find("zone") or cN:find("white") or cN:find("success") or cN:find("target") or cN:find("area") then
+                                sZ = cH
+                                break
                             end
-                            if sZ and sZ:IsA("GuiObject") then
-                                local dF = math.abs((nD.Rotation % 360) - (sZ.Rotation % 360))
-                                if dF <= 8 or dF >= 352 then
-                                    pSC[pO] = true
-                                    v6K1d8F3:SendKeyEvent(true, Enum.KeyCode.Space, false, _0a1B2c3D)
-                                    task.wait(0.02)
-                                    v6K1d8F3:SendKeyEvent(false, Enum.KeyCode.Space, false, _0a1B2c3D)
-                                    task.delay(1.5, function() pSC[pO] = nil end)
-                                end
+                        end
+                        if sZ and sZ:IsA("GuiObject") then
+                            local dF = math.abs((nD.Rotation % 360) - (sZ.Rotation % 360))
+                            if dF <= 8 or dF >= 352 then
+                                pSC[pO] = true
+                                v6K1d8F3:SendKeyEvent(true, Enum.KeyCode.Space, false, _0a1B2c3D)
+                                task.wait(0.02)
+                                v6K1d8F3:SendKeyEvent(false, Enum.KeyCode.Space, false, _0a1B2c3D)
+                                task.delay(1.5, function() pSC[pO] = nil end)
                             end
                         end
                     end
                 end
             end
-        end)
-    end))
-end
+        end
+    end)
+end))
 
 -- ==========================================
 -- FULLBRIGHT & BOOST FPS DENGAN RESTORE AMAN (TANPA ERROR ATMOSPHERE)
@@ -1918,26 +1610,24 @@ local geEn = false
 local fpEn = false
 
 local defaultLightingState = {
-    Brightness = l8M4v6Z2 and l8M4v6Z2.Brightness or 1,
-    ClockTime = l8M4v6Z2 and l8M4v6Z2.ClockTime or 14,
-    FogEnd = l8M4v6Z2 and l8M4v6Z2.FogEnd or 100000,
-    GlobalShadows = l8M4v6Z2 and l8M4v6Z2.GlobalShadows or false,
-    OutdoorAmbient = l8M4v6Z2 and l8M4v6Z2.OutdoorAmbient or Color3.fromRGB(128, 128, 128),
+    Brightness = l8M4v6Z2.Brightness,
+    ClockTime = l8M4v6Z2.ClockTime,
+    FogEnd = l8M4v6Z2.FogEnd,
+    GlobalShadows = l8M4v6Z2.GlobalShadows,
+    OutdoorAmbient = l8M4v6Z2.OutdoorAmbient,
     Effects = {},
     Atmospheres = {}
 }
 
-if l8M4v6Z2 then
-    for _, fx in ipairs(l8M4v6Z2:GetChildren()) do
-        if isPostEffectClass(fx) then
-            defaultLightingState.Effects[fx] = fx.Enabled
-        elseif fx:IsA("Atmosphere") then
-            defaultLightingState.Atmospheres[fx] = {
-                Density = fx.Density,
-                Glare = fx.Glare,
-                Haze = fx.Haze
-            }
-        end
+for _, fx in ipairs(l8M4v6Z2:GetChildren()) do
+    if isPostEffectClass(fx) then
+        defaultLightingState.Effects[fx] = fx.Enabled
+    elseif fx:IsA("Atmosphere") then
+        defaultLightingState.Atmospheres[fx] = {
+            Density = fx.Density,
+            Glare = fx.Glare,
+            Haze = fx.Haze
+        }
     end
 end
 
@@ -1960,13 +1650,11 @@ end
 
 local function restoreDefaultLighting()
     pcall(function()
-        if l8M4v6Z2 then
-            l8M4v6Z2.Brightness = defaultLightingState.Brightness
-            l8M4v6Z2.ClockTime = defaultLightingState.ClockTime
-            l8M4v6Z2.FogEnd = defaultLightingState.FogEnd
-            l8M4v6Z2.GlobalShadows = defaultLightingState.GlobalShadows
-            l8M4v6Z2.OutdoorAmbient = defaultLightingState.OutdoorAmbient
-        end
+        l8M4v6Z2.Brightness = defaultLightingState.Brightness
+        l8M4v6Z2.ClockTime = defaultLightingState.ClockTime
+        l8M4v6Z2.FogEnd = defaultLightingState.FogEnd
+        l8M4v6Z2.GlobalShadows = defaultLightingState.GlobalShadows
+        l8M4v6Z2.OutdoorAmbient = defaultLightingState.OutdoorAmbient
     end)
     applyBoostLightingOffEffects()
 end
@@ -1975,7 +1663,7 @@ local savedPartProps = setmetatable({}, { __mode = "k" })
 local savedTerrainProps = nil
 
 local function snapshotTerrainDefault()
-    if savedTerrainProps or not w4G7s3E1 then return end
+    if savedTerrainProps then return end
     local tR = w4G7s3E1:FindFirstChildOfClass("Terrain")
     if tR then
         pcall(function()
@@ -2057,30 +1745,23 @@ local function aBoost(eN)
             pcall(setfpscap, eN and 144 or 60)
         end
         pcall(function()
-            if type(settings) == "function" then
-                local sObj = settings()
-                if sObj and sObj.Rendering then
-                    sObj.Rendering.QualityLevel = eN and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic
-                end
-            end
+            settings().Rendering.QualityLevel = eN and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic
         end)
         if eN then
-            if l8M4v6Z2 then
-                l8M4v6Z2.GlobalShadows = false
-                l8M4v6Z2.FogEnd = 100000
-                for _, fX in ipairs(l8M4v6Z2:GetChildren()) do
-                    if isPostEffectClass(fX) then
-                        pcall(function() fX.Enabled = false end)
-                    elseif fX:IsA("Atmosphere") then
-                        pcall(function()
-                            fX.Density = 0
-                            fX.Glare = 0
-                            fX.Haze = 0
-                        end)
-                    end
+            l8M4v6Z2.GlobalShadows = false
+            l8M4v6Z2.FogEnd = 100000
+            for _, fX in ipairs(l8M4v6Z2:GetChildren()) do
+                if isPostEffectClass(fX) then
+                    pcall(function() fX.Enabled = false end)
+                elseif fX:IsA("Atmosphere") then
+                    pcall(function()
+                        fX.Density = 0
+                        fX.Glare = 0
+                        fX.Haze = 0
+                    end)
                 end
             end
-            local tR = w4G7s3E1 and w4G7s3E1:FindFirstChildOfClass("Terrain")
+            local tR = w4G7s3E1:FindFirstChildOfClass("Terrain")
             if tR then
                 tR.WaterWaveSize = 0
                 tR.WaterWaveSpeed = 0
@@ -2097,7 +1778,7 @@ local function aBoost(eN)
             end
         end
     end)
-    if eN and w4G7s3E1 then
+    if eN then
         task.spawn(function()
             local cT = 0
             for _, oB in ipairs(w4G7s3E1:GetDescendants()) do
@@ -2110,11 +1791,9 @@ local function aBoost(eN)
     end
 end
 
-if w4G7s3E1 then
-    trackConn(w4G7s3E1.DescendantAdded:Connect(function(oB)
-        if not scriptEnded and fpEn then oPart(oB) end
-    end))
-end
+trackConn(w4G7s3E1.DescendantAdded:Connect(function(oB)
+    if not scriptEnded and fpEn then oPart(oB) end
+end))
 
 local sCols = {
     SURVIVOR = Color3.fromRGB(50, 255, 255),
@@ -2128,13 +1807,11 @@ t6R2j9M4(pVis, "Fullbright (Anti-Gelap)", function(sT)
     fbEn = sT
     if sT then
         pcall(function()
-            if l8M4v6Z2 then
-                l8M4v6Z2.Brightness = 2
-                l8M4v6Z2.ClockTime = 14
-                l8M4v6Z2.FogEnd = 100000
-                l8M4v6Z2.GlobalShadows = false
-                l8M4v6Z2.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
-            end
+            l8M4v6Z2.Brightness = 2
+            l8M4v6Z2.ClockTime = 14
+            l8M4v6Z2.FogEnd = 100000
+            l8M4v6Z2.GlobalShadows = false
+            l8M4v6Z2.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
         end)
     else
         restoreDefaultLighting()
@@ -2237,13 +1914,11 @@ local lastGenScan = 0
 
 local function refreshGeneratorCache()
     local list = {}
-    if w4G7s3E1 then
-        for _, oB in ipairs(w4G7s3E1:GetDescendants()) do
-            if oB.Name == "Generator" and (oB:IsA("Model") or oB:IsA("BasePart")) then
-                local pT = oB:IsA("Model") and (oB.PrimaryPart or oB:FindFirstChildWhichIsA("BasePart")) or oB
-                if pT then
-                    table.insert(list, { model = oB, part = pT })
-                end
+    for _, oB in ipairs(w4G7s3E1:GetDescendants()) do
+        if oB.Name == "Generator" and (oB:IsA("Model") or oB:IsA("BasePart")) then
+            local pT = oB:IsA("Model") and (oB.PrimaryPart or oB:FindFirstChildWhichIsA("BasePart")) or oB
+            if pT then
+                table.insert(list, { model = oB, part = pT })
             end
         end
     end
@@ -2252,17 +1927,14 @@ local function refreshGeneratorCache()
 end
 
 spawnLoop(function()
-    if (keEn or seEn or geEn or aGR or scriptUserDetectEn) and p9X2m7K4 and d7Q3z9X5 then
+    if keEn or seEn or geEn or aGR then
         pcall(function()
             local cH = d7Q3z9X5.Character
             local rP = cH and cH:FindFirstChild("HumanoidRootPart")
 
-            if keEn or seEn or scriptUserDetectEn then
+            if keEn or seEn then
                 for _, pL in ipairs(p9X2m7K4:GetPlayers()) do
                     if pL ~= d7Q3z9X5 and pL.Character then
-                        if scriptUserDetectEn then
-                            updateFellowHeadBadge(pL, isFellowScriptUser(pL))
-                        end
                         local pC = pL.Character
                         local pH = pC:FindFirstChildOfClass("Humanoid")
                         if iKill(pL, pC) then
@@ -2456,11 +2128,11 @@ _, sOlU = t6R2j9M4(pCross, "Garis Tepi Hitam (Outline)", function(sT) chOl = sT;
 sOlU(true, true)
 
 -- ==========================================
--- FITUR KILLER (+ AUTO LOCK SURVI & KEYBIND)
+-- FITUR KILLER
 -- ==========================================
 t6R2j9M4(pKill, "Killer Hitbox Expander", function(sT)
     kHitEn = sT
-    if not sT and p9X2m7K4 then
+    if not sT then
         for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
             if plr ~= d7Q3z9X5 and plr.Character then
                 local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
@@ -2480,7 +2152,7 @@ s4Y7p3F1(pKill, "Ukuran Hitbox Survivor", 4, 25, 10, "studs", function(vL) kHitS
 
 t6R2j9M4(pKill, "Killer Speed Boost", function(sT)
     kSpdEn = sT
-    if not sT and d7Q3z9X5 and d7Q3z9X5.Character then
+    if not sT and d7Q3z9X5.Character then
         local hM = d7Q3z9X5.Character:FindFirstChildOfClass("Humanoid")
         if hM then pcall(function() hM.WalkSpeed = 16 end) end
     end
@@ -2493,24 +2165,11 @@ t6R2j9M4(pKill, "Highlight Target Survivor Terdekat", function(sT)
     if not sT then clearNearHl() end
 end)
 
-toggleWithKeybindRow(pKill, "Auto Lock Survi (Kamera)", kAutoLockKey, function(sT)
-    kAutoLockSurvi = sT
-    if not sT and h2N8b4V6 then
-        pcall(function()
-            if h2N8b4V6.CameraType == Enum.CameraType.Scriptable then
-                h2N8b4V6.CameraType = Enum.CameraType.Custom
-            end
-        end)
-    end
-end, function(newKeyCode)
-    kAutoLockKey = newKeyCode
-end)
-
 -- ==========================================
 -- FITUR TELEPORT
 -- ==========================================
 local function tpToCF(cf)
-    local cH = d7Q3z9X5 and d7Q3z9X5.Character
+    local cH = d7Q3z9X5.Character
     local rT = cH and cH:FindFirstChild("HumanoidRootPart")
     if rT and cf then
         pcall(function()
@@ -2520,7 +2179,7 @@ local function tpToCF(cf)
 end
 
 actBtn(pTp, "Teleport ke Generator Belum Selesai", "TP GEN", function()
-    local cH = d7Q3z9X5 and d7Q3z9X5.Character
+    local cH = d7Q3z9X5.Character
     local rT = cH and cH:FindFirstChild("HumanoidRootPart")
     if not rT then return end
     refreshGeneratorCache()
@@ -2544,9 +2203,9 @@ actBtn(pTp, "Teleport ke Generator Belum Selesai", "TP GEN", function()
 end)
 
 actBtn(pTp, "Teleport ke Exit Gate Terdekat", "TP EXIT", function()
-    local cH = d7Q3z9X5 and d7Q3z9X5.Character
+    local cH = d7Q3z9X5.Character
     local rT = cH and cH:FindFirstChild("HumanoidRootPart")
-    if not rT or not w4G7s3E1 then return end
+    if not rT then return end
     local bestPart, bestDist = nil, math.huge
     for _, oB in ipairs(w4G7s3E1:GetDescendants()) do
         local low = oB.Name:lower()
@@ -2565,9 +2224,9 @@ actBtn(pTp, "Teleport ke Exit Gate Terdekat", "TP EXIT", function()
 end)
 
 actBtn(pTp, "Teleport ke Survivor Terdekat", "TP SURV", function()
-    local cH = d7Q3z9X5 and d7Q3z9X5.Character
+    local cH = d7Q3z9X5.Character
     local rT = cH and cH:FindFirstChild("HumanoidRootPart")
-    if not rT or not p9X2m7K4 then return end
+    if not rT then return end
     local bestRoot, bestDist = nil, math.huge
     for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
         if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
@@ -2585,7 +2244,6 @@ actBtn(pTp, "Teleport ke Survivor Terdekat", "TP SURV", function()
 end)
 
 actBtn(pTp, "Teleport ke Killer", "TP KILLER", function()
-    if not p9X2m7K4 then return end
     for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
         if plr ~= d7Q3z9X5 and plr.Character and iKill(plr, plr.Character) then
             local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
