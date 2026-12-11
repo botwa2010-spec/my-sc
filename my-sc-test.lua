@@ -14,6 +14,10 @@ local w4G7s3E1 = _0a1B2c3D:GetService("Workspace")
 local e9H2t5R8 = _0a1B2c3D:GetService("ReplicatedStorage")
 local m1Y6c4L0 = _0a1B2c3D:GetService("MarketplaceService")
 local tw7S2p9K = _0a1B2c3D:GetService("TweenService")
+local tcsSvc = nil
+pcall(function()
+    tcsSvc = _0a1B2c3D:GetService("TextChatService")
+end)
 
 local d7Q3z9X5 = p9X2m7K4.LocalPlayer
 if not d7Q3z9X5 then
@@ -33,6 +37,7 @@ pcall(function()
 end)
 
 local u8R3k7M1 = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub%20Neon%20Cyberpunk.png"
+local uUserBadgeUrl = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub_%20Neon%20Cyber%20Dunia.png"
 local f4Y9p2W6 = "rbxassetid://1000753187"
 local c6T1x8J4 = "waguri-hub"
 
@@ -68,22 +73,21 @@ local function isPostEffectClass(inst)
         or inst:IsA("ColorCorrectionEffect")
 end
 
-local function f9L2v5S7()
+local function fetchRemoteAsset(url, fileName, fallbackId)
     if getcustomasset and (request or http_request or (syn and syn.request) or _0a1B2c3D.HttpGet) then
         local o1, a2 = pcall(function()
             local b3 = nil
             local q4 = request or http_request or (syn and syn.request)
             if type(q4) == "function" then
-                local r5 = q4({ Url = u8R3k7M1, Method = "GET" })
+                local r5 = q4({ Url = url, Method = "GET" })
                 b3 = r5 and (r5.Body or r5.body)
             elseif _0a1B2c3D.HttpGet then
-                b3 = _0a1B2c3D:HttpGet(u8R3k7M1)
+                b3 = _0a1B2c3D:HttpGet(url)
             end
             if type(b3) == "string" and #b3 > 0 then
-                local n6 = "waguri_custom_logo.jpg"
                 if type(writefile) == "function" then
-                    writefile(n6, b3)
-                    return getcustomasset(n6)
+                    writefile(fileName, b3)
+                    return getcustomasset(fileName)
                 end
             end
             return nil
@@ -92,10 +96,11 @@ local function f9L2v5S7()
             return a2
         end
     end
-    return f4Y9p2W6
+    return fallbackId
 end
 
-local g5M9c3K8 = f9L2v5S7()
+local g5M9c3K8 = fetchRemoteAsset(u8R3k7M1, "waguri_custom_logo.jpg", f4Y9p2W6)
+local gUserBadgeLogo = fetchRemoteAsset(uUserBadgeUrl, "waguri_user_badge.png", g5M9c3K8)
 
 local s1D6p9B2 = Instance.new("ScreenGui")
 s1D6p9B2.Name = "WaguriHubCompleteUI"
@@ -413,12 +418,17 @@ local function endEntireScript()
     end
     table.clear(activeLoops)
     pcall(function()
+        if d7Q3z9X5 then
+            d7Q3z9X5:SetAttribute("WaguriHubActive", nil)
+        end
+    end)
+    pcall(function()
         if s1D6p9B2 then s1D6p9B2:Destroy() end
     end)
     for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
         if plr.Character then
             pcall(function()
-                for _, tag in ipairs({ "CustomESP_Survivor", "CustomESP_Killer", "WaguriNearestTarget" }) do
+                for _, tag in ipairs({ "CustomESP_Survivor", "CustomESP_Killer", "WaguriNearestTarget", "WaguriScriptUserBadge" }) do
                     local obj = plr.Character:FindFirstChild(tag)
                     if obj then obj:Destroy() end
                 end
@@ -598,11 +608,11 @@ local function p3Z8q2K6(n0, cH)
 end
 
 local pInfo = p3Z8q2K6("Info", 480)
-local pMain = p3Z8q2K6("Main", 660)
+local pMain = p3Z8q2K6("Main", 720)
 local pSurv = p3Z8q2K6("Survivor", 480)
 local pVis = p3Z8q2K6("Visual", 920)
 local pCross = p3Z8q2K6("Crosshair", 680)
-local pKill = p3Z8q2K6("Killer", 300)
+local pKill = p3Z8q2K6("Killer", 360)
 local pTp = p3Z8q2K6("Teleport", 240)
 pInfo.Visible = true
 
@@ -694,6 +704,104 @@ local function t6R2j9M4(pG, tT, cB, initialOn)
         sS(not sT, false)
     end)
     return cN, sS
+end
+
+local function toggleWithKeybindRow(pG, tT, defaultKeyCode, onToggle, onKeyChanged)
+    local cN = Instance.new("Frame")
+    cN.Name = tT
+    cN.Parent = pG
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 36)
+    Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
+
+    local lB = Instance.new("TextLabel")
+    lB.Parent = cN
+    lB.BackgroundTransparency = 1
+    lB.Position = UDim2.new(0, 10, 0, 0)
+    lB.Size = UDim2.new(1, -116, 1, 0)
+    lB.Font = Enum.Font.GothamSemibold
+    lB.Text = tT
+    lB.TextColor3 = Color3.fromRGB(230, 230, 240)
+    lB.TextSize = 11
+    lB.TextXAlignment = Enum.TextXAlignment.Left
+    lB.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local keyBtn = Instance.new("TextButton")
+    keyBtn.Name = "KeybindEllipsisBtn"
+    keyBtn.Parent = cN
+    keyBtn.BackgroundColor3 = Color3.fromRGB(45, 35, 78)
+    keyBtn.Position = UDim2.new(1, -104, 0.5, -11)
+    keyBtn.Size = UDim2.new(0, 44, 0, 22)
+    keyBtn.Font = Enum.Font.GothamBold
+    keyBtn.Text = defaultKeyCode and (defaultKeyCode.Name .. " ...") or "..."
+    keyBtn.TextColor3 = Color3.fromRGB(0, 255, 200)
+    keyBtn.TextSize = 10
+    Instance.new("UICorner", keyBtn).CornerRadius = UDim.new(0, 4)
+
+    local bN = Instance.new("TextButton")
+    bN.Parent = cN
+    bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+    bN.Position = UDim2.new(1, -54, 0.5, -11)
+    bN.Size = UDim2.new(0, 44, 0, 22)
+    bN.Font = Enum.Font.GothamBold
+    bN.Text = "OFF"
+    bN.TextColor3 = Color3.fromRGB(255, 100, 100)
+    bN.TextSize = 11
+    Instance.new("UICorner", bN).CornerRadius = UDim.new(0, 4)
+
+    local sT = false
+    local currentKey = defaultKeyCode
+    local listeningKey = false
+
+    local function setToggleState(nS, skipCb)
+        sT = nS
+        if sT then
+            bN.Text = "ON"
+            bN.TextColor3 = Color3.fromRGB(100, 255, 100)
+            bN.BackgroundColor3 = Color3.fromRGB(25, 65, 35)
+        else
+            bN.Text = "OFF"
+            bN.TextColor3 = Color3.fromRGB(255, 100, 100)
+            bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+        end
+        if not skipCb and type(onToggle) == "function" then
+            pcall(onToggle, sT)
+        end
+    end
+
+    keyBtn.MouseButton1Click:Connect(function()
+        listeningKey = true
+        keyBtn.Text = "..."
+        keyBtn.BackgroundColor3 = Color3.fromRGB(115, 45, 185)
+        keyBtn.TextColor3 = Color3.fromRGB(255, 240, 100)
+    end)
+
+    trackConn(u2P7j5B9.InputBegan:Connect(function(inputObj, gameProcessed)
+        if scriptEnded then return end
+        if inputObj.UserInputType == Enum.UserInputType.Keyboard then
+            if listeningKey then
+                listeningKey = false
+                currentKey = inputObj.KeyCode
+                keyBtn.Text = currentKey.Name .. " ..."
+                keyBtn.BackgroundColor3 = Color3.fromRGB(45, 35, 78)
+                keyBtn.TextColor3 = Color3.fromRGB(0, 255, 200)
+                if type(onKeyChanged) == "function" then
+                    pcall(onKeyChanged, currentKey)
+                end
+                return
+            end
+            if not gameProcessed and currentKey and inputObj.KeyCode == currentKey then
+                setToggleState(not sT, false)
+            end
+        end
+    end))
+
+    bN.MouseButton1Click:Connect(function()
+        setToggleState(not sT, false)
+    end)
+
+    return cN, setToggleState
 end
 
 local function actBtn(pG, tT, bTxt, cB)
@@ -984,6 +1092,120 @@ spawnLoop(function()
     task.wait(1.2)
 end)
 
+-- ==========================================
+-- DETEKSI SESAMA PENGGUNA SCRIPT (LOGO KECIL DI ATAS KEPALA)
+-- ==========================================
+local scriptUserDetectEn = false
+local knownScriptUsers = {}
+
+local function markSelfUsingScript(enabled)
+    pcall(function()
+        if enabled then
+            d7Q3z9X5:SetAttribute("WaguriHubActive", true)
+            d7Q3z9X5:SetAttribute("WaguriHubTag", "waguri-hub")
+            knownScriptUsers[d7Q3z9X5.UserId] = true
+        else
+            d7Q3z9X5:SetAttribute("WaguriHubActive", false)
+        end
+    end)
+end
+
+local function isFellowScriptUser(plr)
+    if not plr or plr == d7Q3z9X5 then return false end
+    if knownScriptUsers[plr.UserId] then
+        return true
+    end
+    local ok, flag = pcall(function()
+        return plr:GetAttribute("WaguriHubActive") == true or plr:GetAttribute("WaguriHubTag") == "waguri-hub"
+    end)
+    if ok and flag then
+        knownScriptUsers[plr.UserId] = true
+        return true
+    end
+    return false
+end
+
+local function updateFellowHeadBadge(plr, showBadge)
+    if not plr or not plr.Character then return end
+    local head = plr.Character:FindFirstChild("Head") or plr.Character:FindFirstChild("HumanoidRootPart")
+    if not head then return end
+    local existing = plr.Character:FindFirstChild("WaguriScriptUserBadge")
+    if showBadge and scriptUserDetectEn and isFellowScriptUser(plr) then
+        if not existing then
+            local bb = Instance.new("BillboardGui")
+            bb.Name = "WaguriScriptUserBadge"
+            bb.Adornee = head
+            bb.Size = UDim2.new(0, 26, 0, 26)
+            bb.StudsOffset = Vector3.new(0, 1.85, 0)
+            bb.AlwaysOnTop = true
+            bb.MaxDistance = 120
+            bb.Parent = plr.Character
+
+            local img = Instance.new("ImageLabel")
+            img.Name = "BadgeIcon"
+            img.Parent = bb
+            img.BackgroundTransparency = 1
+            img.Size = UDim2.new(1, 0, 1, 0)
+            img.Image = gUserBadgeLogo
+            img.ScaleType = Enum.ScaleType.Crop
+            Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
+
+            local stroke = Instance.new("UIStroke")
+            stroke.Color = Color3.fromRGB(0, 255, 200)
+            stroke.Thickness = 1.2
+            stroke.Parent = img
+        else
+            local icon = existing:FindFirstChild("BadgeIcon")
+            if icon and icon:IsA("ImageLabel") then
+                icon.Image = gUserBadgeLogo
+            end
+        end
+    elseif existing then
+        pcall(function() existing:Destroy() end)
+    end
+end
+
+local function syncAllFellowBadges()
+    for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+        if plr ~= d7Q3z9X5 then
+            updateFellowHeadBadge(plr, scriptUserDetectEn and isFellowScriptUser(plr))
+        end
+    end
+end
+
+if tcsSvc then
+    trackConn(tcsSvc.MessageReceived:Connect(function(msg)
+        if scriptEnded then return end
+        local txt = tostring(msg.Text or "")
+        if txt == "[WAGURI_HUB_PING_V1]" and msg.TextSource then
+            local sender = p9X2m7K4:GetPlayerByUserId(msg.TextSource.UserId)
+            if sender and sender ~= d7Q3z9X5 then
+                knownScriptUsers[sender.UserId] = true
+                if scriptUserDetectEn then
+                    updateFellowHeadBadge(sender, true)
+                end
+            end
+        end
+    end))
+end
+
+spawnLoop(function()
+    if scriptUserDetectEn then
+        markSelfUsingScript(true)
+        pcall(function()
+            if tcsSvc and tcsSvc.ChatInputConfiguration and tcsSvc.ChatInputConfiguration.TargetTextChannel then
+                tcsSvc.ChatInputConfiguration.TargetTextChannel:SendAsync("[WAGURI_HUB_PING_V1]")
+            end
+        end)
+        syncAllFellowBadges()
+    else
+        for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+            updateFellowHeadBadge(plr, false)
+        end
+    end
+    task.wait(2.5)
+end)
+
 local fEn = false
 local fSpd = 65
 local spEn = false
@@ -1143,6 +1365,11 @@ t6R2j9M4(pMain, "Deteksi Next Match (Killer & Map)", function(sT)
     d2X7n5V1 = sT
     k9M4p1S8.Visible = sT
 end, true)
+t6R2j9M4(pMain, "Deteksi Sesama Pengguna Script (Logo Kepala)", function(sT)
+    scriptUserDetectEn = sT
+    markSelfUsingScript(sT)
+    syncAllFellowBadges()
+end)
 
 trackConn(u2P7j5B9.InputBegan:Connect(function(iP, gP)
     if scriptEnded then return end
@@ -1185,6 +1412,8 @@ local kHitEn = false
 local kHitSz = 10
 local kNearEn = false
 local kNearHl = nil
+local kAutoLockSurvi = false
+local kAutoLockKey = Enum.KeyCode.Q
 local gEn = false
 local sWS = 16
 local sJP = 50
@@ -1211,6 +1440,27 @@ local function clearNearHl()
         pcall(function() kNearHl:Destroy() end)
         kNearHl = nil
     end
+end
+
+local function findNearestSurvivorTarget(originPos)
+    local bestTargetPart = nil
+    local bestChar = nil
+    local bestDist = math.huge
+    for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+        if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local targetPart = plr.Character:FindFirstChild("HumanoidRootPart") or plr.Character:FindFirstChild("Head")
+            if targetPart and (not hum or hum.Health > 0) then
+                local dist = (originPos - targetPart.Position).Magnitude
+                if dist < bestDist then
+                    bestDist = dist
+                    bestTargetPart = targetPart
+                    bestChar = plr.Character
+                end
+            end
+        end
+    end
+    return bestTargetPart, bestChar, bestDist
 end
 
 local fList = { "Downed", "IsDowned", "Knocked", "Injured", "IsInjured", "OneHit", "Hurt", "Wounded", "Bleeding", "IsBleeding", "Blood", "Hooked", "IsHooked", "OnHook", "Carried", "IsCarried", "Grabbed", "Stunned", "Ragdoll" }
@@ -1269,6 +1519,20 @@ trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
         if math.abs(hM.WalkSpeed - kWalkSpd) > 0.25 then hM.WalkSpeed = kWalkSpd end
     end
 
+    -- Auto Lock Survivor: kamera mengikuti gerakan survivor terdekat agar lebih mudah menghit
+    if kAutoLockSurvi and h2N8b4V6 then
+        local refPos = (rP and rP.Position) or h2N8b4V6.CFrame.Position
+        local targetPart = findNearestSurvivorTarget(refPos)
+        if targetPart then
+            pcall(function()
+                local camPos = h2N8b4V6.CFrame.Position
+                local aimPos = targetPart.Position + Vector3.new(0, 1.1, 0)
+                local desiredCf = CFrame.lookAt(camPos, aimPos)
+                h2N8b4V6.CFrame = h2N8b4V6.CFrame:Lerp(desiredCf, math.clamp((dt or 0.016) * 14, 0.05, 0.65))
+            end)
+        end
+    end
+
     if fEn and rP and hM then
         local gY = rP:FindFirstChild("WaguriFlyGyro")
         local vL = rP:FindFirstChild("WaguriFlyVel")
@@ -1301,13 +1565,12 @@ trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
         end
 
         if rP and (kHitEn or kNearEn) then
-            local bestChar = nil
-            local bestDist = math.huge
-            for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
-                if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
-                    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-                    if hrp then
-                        if kHitEn then
+            local _, bestChar = findNearestSurvivorTarget(rP.Position)
+            if kHitEn then
+                for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+                    if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
+                        local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                        if hrp then
                             pcall(function()
                                 hrp.Size = Vector3.new(kHitSz, kHitSz, kHitSz)
                                 hrp.Transparency = 0.75
@@ -1315,13 +1578,6 @@ trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
                                 hrp.Material = Enum.Material.Neon
                                 hrp.CanCollide = false
                             end)
-                        end
-                        if kNearEn then
-                            local dist = (rP.Position - hrp.Position).Magnitude
-                            if dist < bestDist then
-                                bestDist = dist
-                                bestChar = plr.Character
-                            end
                         end
                     end
                 end
@@ -1927,14 +2183,17 @@ local function refreshGeneratorCache()
 end
 
 spawnLoop(function()
-    if keEn or seEn or geEn or aGR then
+    if keEn or seEn or geEn or aGR or scriptUserDetectEn then
         pcall(function()
             local cH = d7Q3z9X5.Character
             local rP = cH and cH:FindFirstChild("HumanoidRootPart")
 
-            if keEn or seEn then
+            if keEn or seEn or scriptUserDetectEn then
                 for _, pL in ipairs(p9X2m7K4:GetPlayers()) do
                     if pL ~= d7Q3z9X5 and pL.Character then
+                        if scriptUserDetectEn then
+                            updateFellowHeadBadge(pL, isFellowScriptUser(pL))
+                        end
                         local pC = pL.Character
                         local pH = pC:FindFirstChildOfClass("Humanoid")
                         if iKill(pL, pC) then
@@ -2128,7 +2387,7 @@ _, sOlU = t6R2j9M4(pCross, "Garis Tepi Hitam (Outline)", function(sT) chOl = sT;
 sOlU(true, true)
 
 -- ==========================================
--- FITUR KILLER
+-- FITUR KILLER (+ AUTO LOCK SURVI & KEYBIND)
 -- ==========================================
 t6R2j9M4(pKill, "Killer Hitbox Expander", function(sT)
     kHitEn = sT
@@ -2163,6 +2422,19 @@ s4Y7p3F1(pKill, "Kecepatan Killer", 16, 60, 24, "WS", function(vL) kWalkSpd = vL
 t6R2j9M4(pKill, "Highlight Target Survivor Terdekat", function(sT)
     kNearEn = sT
     if not sT then clearNearHl() end
+end)
+
+toggleWithKeybindRow(pKill, "Auto Lock Survi (Kamera)", kAutoLockKey, function(sT)
+    kAutoLockSurvi = sT
+    if not sT and h2N8b4V6 then
+        pcall(function()
+            if h2N8b4V6.CameraType == Enum.CameraType.Scriptable then
+                h2N8b4V6.CameraType = Enum.CameraType.Custom
+            end
+        end)
+    end
+end, function(newKeyCode)
+    kAutoLockKey = newKeyCode
 end)
 
 -- ==========================================
