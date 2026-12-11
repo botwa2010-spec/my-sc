@@ -1,0 +1,1633 @@
+local _0a1B2c3D = game
+if not _0a1B2c3D:IsLoaded() then
+    _0a1B2c3D.Loaded:Wait()
+end
+
+local p9X2m7K4 = _0a1B2c3D:GetService("Players")
+local r5T8n2Q6 = _0a1B2c3D:GetService("RunService")
+local c3W9y1H7 = _0a1B2c3D:GetService("CoreGui")
+local l8M4v6Z2 = _0a1B2c3D:GetService("Lighting")
+local u2P7j5B9 = _0a1B2c3D:GetService("UserInputService")
+local v6K1d8F3 = _0a1B2c3D:GetService("VirtualInputManager")
+local w4G7s3E1 = _0a1B2c3D:GetService("Workspace")
+local e9H2t5R8 = _0a1B2c3D:GetService("ReplicatedStorage")
+local m1Y6c4L0 = _0a1B2c3D:GetService("MarketplaceService")
+local tw7S2p9K = _0a1B2c3D:GetService("TweenService")
+local tcsSvc = nil
+pcall(function()
+    tcsSvc = _0a1B2c3D:GetService("TextChatService")
+end)
+
+local d7Q3z9X5 = p9X2m7K4.LocalPlayer
+if not d7Q3z9X5 then
+    repeat
+        task.wait(0.1)
+        d7Q3z9X5 = p9X2m7K4.LocalPlayer
+    until d7Q3z9X5 ~= nil
+end
+
+local h2N8b4V6 = w4G7s3E1.CurrentCamera
+pcall(function()
+    w4G7s3E1:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+        if w4G7s3E1.CurrentCamera then
+            h2N8b4V6 = w4G7s3E1.CurrentCamera
+        end
+    end)
+end)
+
+local u8R3k7M1 = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub%20Neon%20Cyberpunk.png"
+local uUserBadgeUrl = "https://raw.githubusercontent.com/my-waguri-hub/my-sc/refs/heads/main/Waguri%20Hub_%20Neon%20Cyber%20Dunia.png"
+local f4Y9p2W6 = "rbxassetid://1000753187"
+local c6T1x8J4 = "waguri-hub"
+
+local scriptEnded = false
+local activeConnections = {}
+local activeLoops = {}
+
+local function trackConn(conn)
+    if conn then
+        table.insert(activeConnections, conn)
+    end
+    return conn
+end
+
+local function spawnLoop(fn)
+    local co = task.spawn(function()
+        while not scriptEnded do
+            local ok = pcall(fn)
+            if not ok then
+                task.wait(0.5)
+            end
+        end
+    end)
+    table.insert(activeLoops, co)
+    return co
+end
+
+local function isPostEffectClass(inst)
+    return inst:IsA("BloomEffect")
+        or inst:IsA("BlurEffect")
+        or inst:IsA("SunRaysEffect")
+        or inst:IsA("DepthOfFieldEffect")
+        or inst:IsA("ColorCorrectionEffect")
+end
+
+local function fetchAssetSafe(url, fileName, fallbackId)
+    local reqFn = (type(request) == "function" and request)
+        or (type(http_request) == "function" and http_request)
+        or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
+        or nil
+
+    if type(getcustomasset) == "function" and type(writefile) == "function" and (reqFn or _0a1B2c3D.HttpGet) then
+        local ok, resAsset = pcall(function()
+            local body = nil
+            if reqFn then
+                local resp = reqFn({ Url = url, Method = "GET" })
+                body = resp and (resp.Body or resp.body)
+            elseif _0a1B2c3D.HttpGet then
+                body = _0a1B2c3D:HttpGet(url)
+            end
+            if type(body) == "string" and #body > 0 then
+                writefile(fileName, body)
+                return getcustomasset(fileName)
+            end
+            return nil
+        end)
+        if ok and resAsset then
+            return resAsset
+        end
+    end
+    return fallbackId
+end
+
+local g5M9c3K8 = fetchAssetSafe(u8R3k7M1, "waguri_custom_logo.jpg", f4Y9p2W6)
+local gUserBadgeLogo = fetchAssetSafe(uUserBadgeUrl, "waguri_user_badge.png", g5M9c3K8)
+
+local s1D6p9B2 = Instance.new("ScreenGui")
+s1D6p9B2.Name = "WaguriHubCompleteUI"
+s1D6p9B2.ResetOnSpawn = false
+s1D6p9B2.IgnoreGuiInset = true
+s1D6p9B2.DisplayOrder = 999999
+
+local function a7W4j2T9(g0)
+    local k1 = false
+    if type(gethui) == "function" then
+        local ok, h = pcall(gethui)
+        if ok and h then
+            k1 = pcall(function()
+                g0.Parent = h
+            end)
+        end
+    end
+    if not k1 then
+        pcall(function()
+            g0.Parent = c3W9y1H7
+        end)
+    end
+    if not g0.Parent then
+        pcall(function()
+            g0.Parent = d7Q3z9X5:WaitForChild("PlayerGui", 5)
+        end)
+    end
+end
+a7W4j2T9(s1D6p9B2)
+
+local iCov = Instance.new("Frame")
+iCov.Name = "IntroCover"
+iCov.Parent = s1D6p9B2
+iCov.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
+iCov.BackgroundTransparency = 0
+iCov.Size = UDim2.new(1, 0, 1, 0)
+iCov.ZIndex = 200
+
+local iLogo = Instance.new("ImageLabel")
+iLogo.Parent = iCov
+iLogo.BackgroundTransparency = 1
+iLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+iLogo.Position = UDim2.new(0.5, 0, 0.40, 0)
+iLogo.Size = UDim2.new(0, 92, 0, 92)
+iLogo.Image = g5M9c3K8
+iLogo.ImageTransparency = 1
+iLogo.ScaleType = Enum.ScaleType.Crop
+iLogo.ClipsDescendants = true
+iLogo.ZIndex = 201
+Instance.new("UICorner", iLogo).CornerRadius = UDim.new(1, 0)
+
+local iLogoStroke = Instance.new("UIStroke")
+iLogoStroke.Color = Color3.fromRGB(165, 95, 255)
+iLogoStroke.Thickness = 2.2
+iLogoStroke.Transparency = 1
+iLogoStroke.Parent = iLogo
+
+local iLogoShimmer = Instance.new("Frame")
+iLogoShimmer.Name = "LogoShimmer"
+iLogoShimmer.Parent = iLogo
+iLogoShimmer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+iLogoShimmer.BackgroundTransparency = 0.25
+iLogoShimmer.BorderSizePixel = 0
+iLogoShimmer.Rotation = 25
+iLogoShimmer.Position = UDim2.new(-0.9, 0, -0.4, 0)
+iLogoShimmer.Size = UDim2.new(0.45, 0, 1.8, 0)
+iLogoShimmer.ZIndex = 202
+
+local iLogoShimmerGrad = Instance.new("UIGradient")
+iLogoShimmerGrad.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(0.5, 0.1),
+    NumberSequenceKeypoint.new(1, 1)
+})
+iLogoShimmerGrad.Parent = iLogoShimmer
+
+local iTitle = Instance.new("TextLabel")
+iTitle.Parent = iCov
+iTitle.BackgroundTransparency = 1
+iTitle.AnchorPoint = Vector2.new(0.5, 0.5)
+iTitle.Position = UDim2.new(0.5, 0, 0.55, 0)
+iTitle.Size = UDim2.new(0, 380, 0, 58)
+iTitle.Font = Enum.Font.FredokaOne
+iTitle.Text = "waguri-hub"
+iTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+iTitle.TextTransparency = 1
+iTitle.TextSize = 40
+iTitle.ClipsDescendants = true
+iTitle.ZIndex = 201
+
+local iStroke = Instance.new("UIStroke")
+iStroke.Color = Color3.fromRGB(20, 12, 35)
+iStroke.Thickness = 2
+iStroke.Transparency = 1
+iStroke.Parent = iTitle
+
+local iGrad = Instance.new("UIGradient")
+iGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 65, 105)),
+    ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 45)),
+    ColorSequenceKeypoint.new(0.40, Color3.fromRGB(95, 255, 115)),
+    ColorSequenceKeypoint.new(0.60, Color3.fromRGB(55, 225, 255)),
+    ColorSequenceKeypoint.new(0.80, Color3.fromRGB(155, 95, 255)),
+    ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 75, 195))
+})
+iGrad.Parent = iTitle
+
+local iTitleShimmer = Instance.new("Frame")
+iTitleShimmer.Name = "TitleShimmer"
+iTitleShimmer.Parent = iTitle
+iTitleShimmer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+iTitleShimmer.BackgroundTransparency = 0.2
+iTitleShimmer.BorderSizePixel = 0
+iTitleShimmer.Rotation = 22
+iTitleShimmer.Position = UDim2.new(-0.35, 0, -0.35, 0)
+iTitleShimmer.Size = UDim2.new(0, 48, 1.7, 0)
+iTitleShimmer.ZIndex = 203
+
+local iTitleShimmerGrad = Instance.new("UIGradient")
+iTitleShimmerGrad.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(0.5, 0.15),
+    NumberSequenceKeypoint.new(1, 1)
+})
+iTitleShimmerGrad.Parent = iTitleShimmer
+
+local t8B3q6N5 = Instance.new("ImageButton")
+t8B3q6N5.Name = "FloatingLogo"
+t8B3q6N5.Parent = s1D6p9B2
+t8B3q6N5.BackgroundTransparency = 1
+t8B3q6N5.BorderSizePixel = 0
+t8B3q6N5.Position = UDim2.new(0.04, 0, 0.18, 0)
+t8B3q6N5.Size = UDim2.new(0, 56, 0, 56)
+t8B3q6N5.Image = g5M9c3K8
+t8B3q6N5.ScaleType = Enum.ScaleType.Crop
+t8B3q6N5.Active = true
+t8B3q6N5.Draggable = true
+t8B3q6N5.Visible = false
+
+local c2Z7h4P1 = Instance.new("UICorner")
+c2Z7h4P1.CornerRadius = UDim.new(1, 0)
+c2Z7h4P1.Parent = t8B3q6N5
+
+local MAIN_OPEN_POS = UDim2.new(0.5, -280, 0.5, -175)
+local MAIN_HIDDEN_POS = UDim2.new(0.5, -280, 1.15, 0)
+local MAIN_SIZE = UDim2.new(0, 560, 0, 350)
+
+local m4F8e1Y6 = Instance.new("Frame")
+m4F8e1Y6.Name = "MainFrame"
+m4F8e1Y6.Parent = s1D6p9B2
+m4F8e1Y6.BackgroundColor3 = Color3.fromRGB(14, 14, 21)
+m4F8e1Y6.BackgroundTransparency = 0.08
+m4F8e1Y6.BorderSizePixel = 0
+m4F8e1Y6.Position = MAIN_HIDDEN_POS
+m4F8e1Y6.Size = MAIN_SIZE
+m4F8e1Y6.Active = true
+m4F8e1Y6.Draggable = true
+m4F8e1Y6.Visible = false
+
+local c9X2r5D3 = Instance.new("UICorner")
+c9X2r5D3.CornerRadius = UDim.new(0, 10)
+c9X2r5D3.Parent = m4F8e1Y6
+
+local s7K3w9G0 = Instance.new("UIStroke")
+s7K3w9G0.Color = Color3.fromRGB(140, 60, 255)
+s7K3w9G0.Thickness = 1.2
+s7K3w9G0.Parent = m4F8e1Y6
+
+local isMenuAnimating = false
+local function setMenuVisibilityAnimated(openState)
+    if scriptEnded or isMenuAnimating then return end
+    isMenuAnimating = true
+    if openState then
+        m4F8e1Y6.Position = MAIN_HIDDEN_POS
+        m4F8e1Y6.Visible = true
+        local tw = tw7S2p9K:Create(m4F8e1Y6, TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+            Position = MAIN_OPEN_POS
+        })
+        tw:Play()
+        tw.Completed:Connect(function()
+            isMenuAnimating = false
+        end)
+    else
+        local tw = tw7S2p9K:Create(m4F8e1Y6, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+            Position = MAIN_HIDDEN_POS
+        })
+        tw:Play()
+        tw.Completed:Connect(function()
+            if not scriptEnded then
+                m4F8e1Y6.Visible = false
+            end
+            isMenuAnimating = false
+        end)
+    end
+end
+
+task.spawn(function()
+    local phase = 0
+    local conn = r5T8n2Q6.RenderStepped:Connect(function(dt)
+        if scriptEnded then return end
+        phase = (phase + (dt or 0.016) * 0.55) % 1
+        iGrad.Offset = Vector2.new(phase - 0.5, 0)
+    end)
+
+    tw7S2p9K:Create(iLogo, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
+    tw7S2p9K:Create(iLogoStroke, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
+    tw7S2p9K:Create(iTitle, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
+    tw7S2p9K:Create(iStroke, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
+    task.wait(0.75)
+
+    for _ = 1, 2 do
+        if scriptEnded then break end
+        iLogoShimmer.Position = UDim2.new(-0.9, 0, -0.4, 0)
+        iTitleShimmer.Position = UDim2.new(-0.35, 0, -0.35, 0)
+        tw7S2p9K:Create(iLogoShimmer, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(1.3, 0, -0.4, 0) }):Play()
+        tw7S2p9K:Create(iTitleShimmer, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(1.25, 0, -0.35, 0) }):Play()
+        task.wait(0.7)
+    end
+
+    local fOut = TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    tw7S2p9K:Create(iCov, fOut, { BackgroundTransparency = 1 }):Play()
+    tw7S2p9K:Create(iLogo, fOut, { ImageTransparency = 1 }):Play()
+    tw7S2p9K:Create(iLogoStroke, fOut, { Transparency = 1 }):Play()
+    tw7S2p9K:Create(iLogoShimmer, fOut, { BackgroundTransparency = 1 }):Play()
+    tw7S2p9K:Create(iTitle, fOut, { TextTransparency = 1 }):Play()
+    tw7S2p9K:Create(iStroke, fOut, { Transparency = 1 }):Play()
+    tw7S2p9K:Create(iTitleShimmer, fOut, { BackgroundTransparency = 1 }):Play()
+    task.wait(0.65)
+
+    if conn then pcall(function() conn:Disconnect() end) end
+    if iCov then pcall(function() iCov:Destroy() end) end
+    if not scriptEnded then
+        t8B3q6N5.Visible = true
+        setMenuVisibilityAnimated(true)
+    end
+end)
+
+local b5V1n8L4 = Instance.new("Frame")
+b5V1n8L4.Name = "TopBar"
+b5V1n8L4.Parent = m4F8e1Y6
+b5V1n8L4.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+b5V1n8L4.BackgroundTransparency = 0.1
+b5V1n8L4.Size = UDim2.new(1, 0, 0, 38)
+Instance.new("UICorner", b5V1n8L4).CornerRadius = UDim.new(0, 10)
+
+local h3P6z1Q9 = Instance.new("ImageLabel")
+h3P6z1Q9.Parent = b5V1n8L4
+h3P6z1Q9.BackgroundTransparency = 1
+h3P6z1Q9.Position = UDim2.new(0, 12, 0, 7)
+h3P6z1Q9.Size = UDim2.new(0, 24, 0, 24)
+h3P6z1Q9.Image = g5M9c3K8
+h3P6z1Q9.ScaleType = Enum.ScaleType.Crop
+Instance.new("UICorner", h3P6z1Q9).CornerRadius = UDim.new(1, 0)
+
+local l6U2k9F4 = Instance.new("TextLabel")
+l6U2k9F4.Parent = b5V1n8L4
+l6U2k9F4.BackgroundTransparency = 1
+l6U2k9F4.Position = UDim2.new(0, 42, 0, 0)
+l6U2k9F4.Size = UDim2.new(0, 150, 1, 0)
+l6U2k9F4.Font = Enum.Font.FredokaOne
+l6U2k9F4.Text = "waguri-hub"
+l6U2k9F4.TextColor3 = Color3.fromRGB(165, 110, 255)
+l6U2k9F4.TextSize = 18
+l6U2k9F4.TextXAlignment = Enum.TextXAlignment.Left
+
+local r1T6v3N8 = Instance.new("TextLabel")
+r1T6v3N8.Name = "CreditLabel"
+r1T6v3N8.Parent = b5V1n8L4
+r1T6v3N8.BackgroundTransparency = 1
+r1T6v3N8.Position = UDim2.new(0, 195, 0, 0)
+r1T6v3N8.Size = UDim2.new(1, -266, 1, 0)
+r1T6v3N8.Font = Enum.Font.GothamSemibold
+r1T6v3N8.Text = c6T1x8J4
+r1T6v3N8.TextColor3 = Color3.fromRGB(190, 170, 255)
+r1T6v3N8.TextSize = 11
+r1T6v3N8.TextXAlignment = Enum.TextXAlignment.Right
+r1T6v3N8.TextTruncate = Enum.TextTruncate.AtEnd
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Name = "MinimizeBtn"
+MinBtn.Parent = b5V1n8L4
+MinBtn.BackgroundColor3 = Color3.fromRGB(255, 185, 45)
+MinBtn.Position = UDim2.new(1, -62, 0, 7)
+MinBtn.Size = UDim2.new(0, 24, 0, 24)
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.Text = "-"
+MinBtn.TextColor3 = Color3.fromRGB(20, 20, 25)
+MinBtn.TextSize = 15
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(1, 0)
+
+local x9B2z7J5 = Instance.new("TextButton")
+x9B2z7J5.Name = "CloseEndBtn"
+x9B2z7J5.Parent = b5V1n8L4
+x9B2z7J5.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+x9B2z7J5.Position = UDim2.new(1, -34, 0, 7)
+x9B2z7J5.Size = UDim2.new(0, 24, 0, 24)
+x9B2z7J5.Font = Enum.Font.GothamBold
+x9B2z7J5.Text = "X"
+x9B2z7J5.TextColor3 = Color3.fromRGB(255, 255, 255)
+x9B2z7J5.TextSize = 12
+Instance.new("UICorner", x9B2z7J5).CornerRadius = UDim.new(1, 0)
+
+local function endEntireScript()
+    if scriptEnded then return end
+    scriptEnded = true
+    for _, conn in ipairs(activeConnections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    table.clear(activeConnections)
+    for _, co in ipairs(activeLoops) do
+        pcall(function() task.cancel(co) end)
+    end
+    table.clear(activeLoops)
+    pcall(function()
+        if s1D6p9B2 then s1D6p9B2:Destroy() end
+    end)
+    for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+        if plr.Character then
+            pcall(function()
+                for _, tag in ipairs({ "CustomESP_Survivor", "CustomESP_Killer", "WaguriNearestTarget", "WaguriScriptUserBadge" }) do
+                    local obj = plr.Character:FindFirstChild(tag)
+                    if obj then obj:Destroy() end
+                end
+            end)
+        end
+    end
+end
+
+MinBtn.MouseButton1Click:Connect(function()
+    setMenuVisibilityAnimated(false)
+end)
+
+x9B2z7J5.MouseButton1Click:Connect(function()
+    endEntireScript()
+end)
+
+t8B3q6N5.MouseButton1Click:Connect(function()
+    if scriptEnded then return end
+    if m4F8e1Y6.Visible then
+        setMenuVisibilityAnimated(false)
+    else
+        setMenuVisibilityAnimated(true)
+    end
+end)
+
+local w7L3s6D9 = Instance.new("Frame")
+w7L3s6D9.Parent = m4F8e1Y6
+w7L3s6D9.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+w7L3s6D9.BackgroundTransparency = 0.2
+w7L3s6D9.Position = UDim2.new(0, 0, 0, 38)
+w7L3s6D9.Size = UDim2.new(0, 155, 1, -38)
+
+local n3F7y1V4 = Instance.new("ScrollingFrame")
+n3F7y1V4.Parent = w7L3s6D9
+n3F7y1V4.BackgroundTransparency = 1
+n3F7y1V4.Position = UDim2.new(0, 6, 0, 8)
+n3F7y1V4.Size = UDim2.new(1, -12, 1, -80)
+n3F7y1V4.CanvasSize = UDim2.new(0, 0, 0, 290)
+n3F7y1V4.ScrollBarThickness = 2
+
+local y6H2r8M5 = Instance.new("UIListLayout")
+y6H2r8M5.Parent = n3F7y1V4
+y6H2r8M5.SortOrder = Enum.SortOrder.LayoutOrder
+y6H2r8M5.Padding = UDim.new(0, 5)
+
+local z4K8t1P2 = Instance.new("Frame")
+z4K8t1P2.Parent = w7L3s6D9
+z4K8t1P2.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+z4K8t1P2.Position = UDim2.new(0, 6, 1, -66)
+z4K8t1P2.Size = UDim2.new(1, -12, 0, 58)
+Instance.new("UICorner", z4K8t1P2).CornerRadius = UDim.new(0, 6)
+
+local i2M6q9B3 = Instance.new("ImageLabel")
+i2M6q9B3.Parent = z4K8t1P2
+i2M6q9B3.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+i2M6q9B3.Position = UDim2.new(0, 5, 0, 5)
+i2M6q9B3.Size = UDim2.new(0, 48, 0, 48)
+task.spawn(function()
+    pcall(function()
+        i2M6q9B3.Image = p9X2m7K4:GetUserThumbnailAsync(d7Q3z9X5.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+    end)
+end)
+Instance.new("UICorner", i2M6q9B3).CornerRadius = UDim.new(1, 0)
+
+local u5S9e2T6 = Instance.new("TextLabel")
+u5S9e2T6.Parent = z4K8t1P2
+u5S9e2T6.BackgroundTransparency = 1
+u5S9e2T6.Position = UDim2.new(0, 58, 0, 4)
+u5S9e2T6.Size = UDim2.new(1, -62, 0, 18)
+u5S9e2T6.Font = Enum.Font.GothamBold
+u5S9e2T6.Text = d7Q3z9X5.Name
+u5S9e2T6.TextColor3 = Color3.fromRGB(240, 240, 255)
+u5S9e2T6.TextSize = 11
+u5S9e2T6.TextXAlignment = Enum.TextXAlignment.Left
+u5S9e2T6.TextTruncate = Enum.TextTruncate.AtEnd
+
+local j8V4g1Y9 = Instance.new("TextLabel")
+j8V4g1Y9.Parent = z4K8t1P2
+j8V4g1Y9.BackgroundTransparency = 1
+j8V4g1Y9.Position = UDim2.new(0, 58, 0, 22)
+j8V4g1Y9.Size = UDim2.new(1, -62, 0, 30)
+j8V4g1Y9.Font = Enum.Font.Gotham
+j8V4g1Y9.Text = "Ping: 0ms\nFPS: 60"
+j8V4g1Y9.TextColor3 = Color3.fromRGB(0, 255, 200)
+j8V4g1Y9.TextSize = 10
+j8V4g1Y9.TextXAlignment = Enum.TextXAlignment.Left
+
+local e1B5c8H2 = false
+local f7Q2m6W4 = Instance.new("Frame")
+f7Q2m6W4.Name = "FloatingFpsPing"
+f7Q2m6W4.Parent = s1D6p9B2
+f7Q2m6W4.BackgroundColor3 = Color3.fromRGB(14, 14, 22)
+f7Q2m6W4.BackgroundTransparency = 0.2
+f7Q2m6W4.Position = UDim2.new(0.5, -65, 0.03, 0)
+f7Q2m6W4.Size = UDim2.new(0, 130, 0, 32)
+f7Q2m6W4.Active = true
+f7Q2m6W4.Draggable = true
+f7Q2m6W4.ZIndex = 10
+f7Q2m6W4.Visible = false
+Instance.new("UICorner", f7Q2m6W4).CornerRadius = UDim.new(0, 8)
+local s9J3r7D5 = Instance.new("UIStroke")
+s9J3r7D5.Color = Color3.fromRGB(0, 255, 200)
+s9J3r7D5.Thickness = 1.2
+s9J3r7D5.Parent = f7Q2m6W4
+
+local t4W8k2G6 = Instance.new("TextLabel")
+t4W8k2G6.Name = "StatsText"
+t4W8k2G6.Parent = f7Q2m6W4
+t4W8k2G6.BackgroundTransparency = 1
+t4W8k2G6.Size = UDim2.new(1, 0, 1, 0)
+t4W8k2G6.Font = Enum.Font.GothamBold
+t4W8k2G6.Text = "FPS: 60 | Ping: 0ms"
+t4W8k2G6.TextColor3 = Color3.fromRGB(0, 255, 200)
+t4W8k2G6.TextSize = 11
+t4W8k2G6.ZIndex = 11
+
+local d2X7n5V1 = true
+local k9M4p1S8 = Instance.new("Frame")
+k9M4p1S8.Name = "FloatingNextMatch"
+k9M4p1S8.Parent = s1D6p9B2
+k9M4p1S8.BackgroundColor3 = Color3.fromRGB(14, 14, 22)
+k9M4p1S8.BackgroundTransparency = 0.16
+k9M4p1S8.Position = UDim2.new(0.7, 0, 0.04, 0)
+k9M4p1S8.Size = UDim2.new(0, 235, 0, 108)
+k9M4p1S8.Active = true
+k9M4p1S8.Draggable = true
+k9M4p1S8.ZIndex = 12
+k9M4p1S8.Visible = true
+Instance.new("UICorner", k9M4p1S8).CornerRadius = UDim.new(0, 8)
+local s3H8v4J0 = Instance.new("UIStroke")
+s3H8v4J0.Color = Color3.fromRGB(175, 75, 255)
+s3H8v4J0.Thickness = 1.2
+s3H8v4J0.Parent = k9M4p1S8
+
+local h5G1t9N7 = Instance.new("TextLabel")
+h5G1t9N7.Parent = k9M4p1S8
+h5G1t9N7.BackgroundTransparency = 1
+h5G1t9N7.Position = UDim2.new(0, 10, 0, 4)
+h5G1t9N7.Size = UDim2.new(1, -20, 0, 16)
+h5G1t9N7.Font = Enum.Font.GothamBold
+h5G1t9N7.Text = "NEXT MATCH DETECTOR"
+h5G1t9N7.TextColor3 = Color3.fromRGB(0, 255, 200)
+h5G1t9N7.TextSize = 10
+h5G1t9N7.TextXAlignment = Enum.TextXAlignment.Left
+h5G1t9N7.ZIndex = 13
+
+local b2R6y3C5 = Instance.new("TextLabel")
+b2R6y3C5.Name = "BodyText"
+b2R6y3C5.Parent = k9M4p1S8
+b2R6y3C5.BackgroundTransparency = 1
+b2R6y3C5.Position = UDim2.new(0, 10, 0, 20)
+b2R6y3C5.Size = UDim2.new(1, -20, 1, -24)
+b2R6y3C5.Font = Enum.Font.GothamSemibold
+b2R6y3C5.Text = "Next Killer: Memindai Lobi...\nTipe Killer: -\nUSN Killer: -\nNext Map: Memindai Lobi..."
+b2R6y3C5.TextColor3 = Color3.fromRGB(235, 235, 245)
+b2R6y3C5.TextSize = 10
+b2R6y3C5.TextXAlignment = Enum.TextXAlignment.Left
+b2R6y3C5.TextYAlignment = Enum.TextYAlignment.Top
+b2R6y3C5.TextWrapped = true
+b2R6y3C5.ZIndex = 13
+
+local function p3Z8q2K6(n0, cH)
+    local pG = Instance.new("ScrollingFrame")
+    pG.Name = n0 .. "Page"
+    pG.Parent = m4F8e1Y6
+    pG.BackgroundTransparency = 1
+    pG.Position = UDim2.new(0, 165, 0, 44)
+    pG.Size = UDim2.new(1, -173, 1, -50)
+    pG.CanvasSize = UDim2.new(0, 0, 0, cH or 620)
+    pG.ScrollBarThickness = 3
+    pG.Visible = false
+    local lA = Instance.new("UIListLayout")
+    lA.Parent = pG
+    lA.SortOrder = Enum.SortOrder.LayoutOrder
+    lA.Padding = UDim.new(0, 7)
+    return pG
+end
+
+local pInfo = p3Z8q2K6("Info", 480)
+local pMain = p3Z8q2K6("Main", 700)
+local pSurv = p3Z8q2K6("Survivor", 480)
+local pVis = p3Z8q2K6("Visual", 920)
+local pCross = p3Z8q2K6("Crosshair", 680)
+local pKill = p3Z8q2K6("Killer", 360)
+local pTp = p3Z8q2K6("Teleport", 240)
+pInfo.Visible = true
+
+local function n1W5d8X3(tX, tP)
+    local bT = Instance.new("TextButton")
+    bT.Parent = n3F7y1V4
+    bT.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+    bT.Size = UDim2.new(1, 0, 0, 30)
+    bT.Font = Enum.Font.GothamSemibold
+    bT.Text = tX
+    bT.TextColor3 = Color3.fromRGB(210, 210, 230)
+    bT.TextSize = 11
+    Instance.new("UICorner", bT).CornerRadius = UDim.new(0, 6)
+    bT.MouseButton1Click:Connect(function()
+        pInfo.Visible = false
+        pMain.Visible = false
+        pSurv.Visible = false
+        pVis.Visible = false
+        pCross.Visible = false
+        pKill.Visible = false
+        pTp.Visible = false
+        tP.Visible = true
+    end)
+    return bT
+end
+
+n1W5d8X3("Info Server", pInfo)
+n1W5d8X3("Main", pMain)
+n1W5d8X3("Survivor", pSurv)
+n1W5d8X3("Visual & ESP", pVis)
+n1W5d8X3("Crosshair", pCross)
+n1W5d8X3("Killer", pKill)
+n1W5d8X3("Teleport", pTp)
+
+local function t6R2j9M4(pG, tT, cB, initialOn)
+    local cN = Instance.new("Frame")
+    cN.Name = tT
+    cN.Parent = pG
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 36)
+    Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
+
+    local lB = Instance.new("TextLabel")
+    lB.Parent = cN
+    lB.BackgroundTransparency = 1
+    lB.Position = UDim2.new(0, 10, 0, 0)
+    lB.Size = UDim2.new(1, -66, 1, 0)
+    lB.Font = Enum.Font.GothamSemibold
+    lB.Text = tT
+    lB.TextColor3 = Color3.fromRGB(230, 230, 240)
+    lB.TextSize = 11
+    lB.TextXAlignment = Enum.TextXAlignment.Left
+    lB.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local bN = Instance.new("TextButton")
+    bN.Parent = cN
+    bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+    bN.Position = UDim2.new(1, -54, 0.5, -11)
+    bN.Size = UDim2.new(0, 44, 0, 22)
+    bN.Font = Enum.Font.GothamBold
+    bN.Text = "OFF"
+    bN.TextColor3 = Color3.fromRGB(255, 100, 100)
+    bN.TextSize = 11
+    Instance.new("UICorner", bN).CornerRadius = UDim.new(0, 4)
+
+    local sT = false
+    local function sS(nS, sK)
+        sT = nS
+        if sT then
+            bN.Text = "ON"
+            bN.TextColor3 = Color3.fromRGB(100, 255, 100)
+            bN.BackgroundColor3 = Color3.fromRGB(25, 65, 35)
+        else
+            bN.Text = "OFF"
+            bN.TextColor3 = Color3.fromRGB(255, 100, 100)
+            bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+        end
+        if not sK and type(cB) == "function" then
+            pcall(cB, sT)
+        end
+    end
+
+    if initialOn then
+        sS(true, true)
+    end
+
+    bN.MouseButton1Click:Connect(function()
+        sS(not sT, false)
+    end)
+    return cN, sS
+end
+
+local function toggleWithKeybindRow(pG, tT, defaultKeyCode, onToggle, onKeyChanged)
+    local cN = Instance.new("Frame")
+    cN.Name = tT
+    cN.Parent = pG
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 36)
+    Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
+
+    local lB = Instance.new("TextLabel")
+    lB.Parent = cN
+    lB.BackgroundTransparency = 1
+    lB.Position = UDim2.new(0, 10, 0, 0)
+    lB.Size = UDim2.new(1, -116, 1, 0)
+    lB.Font = Enum.Font.GothamSemibold
+    lB.Text = tT
+    lB.TextColor3 = Color3.fromRGB(230, 230, 240)
+    lB.TextSize = 11
+    lB.TextXAlignment = Enum.TextXAlignment.Left
+    lB.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local keyBtn = Instance.new("TextButton")
+    keyBtn.Name = "KeybindEllipsisBtn"
+    keyBtn.Parent = cN
+    keyBtn.BackgroundColor3 = Color3.fromRGB(45, 35, 78)
+    keyBtn.Position = UDim2.new(1, -104, 0.5, -11)
+    keyBtn.Size = UDim2.new(0, 44, 0, 22)
+    keyBtn.Font = Enum.Font.GothamBold
+    keyBtn.Text = defaultKeyCode and (defaultKeyCode.Name .. " ...") or "..."
+    keyBtn.TextColor3 = Color3.fromRGB(0, 255, 200)
+    keyBtn.TextSize = 10
+    Instance.new("UICorner", keyBtn).CornerRadius = UDim.new(0, 4)
+
+    local bN = Instance.new("TextButton")
+    bN.Parent = cN
+    bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+    bN.Position = UDim2.new(1, -54, 0.5, -11)
+    bN.Size = UDim2.new(0, 44, 0, 22)
+    bN.Font = Enum.Font.GothamBold
+    bN.Text = "OFF"
+    bN.TextColor3 = Color3.fromRGB(255, 100, 100)
+    bN.TextSize = 11
+    Instance.new("UICorner", bN).CornerRadius = UDim.new(0, 4)
+
+    local sT = false
+    local currentKey = defaultKeyCode
+    local listeningKey = false
+
+    local function setToggleState(nS, skipCb)
+        sT = nS
+        if sT then
+            bN.Text = "ON"
+            bN.TextColor3 = Color3.fromRGB(100, 255, 100)
+            bN.BackgroundColor3 = Color3.fromRGB(25, 65, 35)
+        else
+            bN.Text = "OFF"
+            bN.TextColor3 = Color3.fromRGB(255, 100, 100)
+            bN.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+        end
+        if not skipCb and type(onToggle) == "function" then
+            pcall(onToggle, sT)
+        end
+    end
+
+    keyBtn.MouseButton1Click:Connect(function()
+        listeningKey = true
+        keyBtn.Text = "..."
+        keyBtn.BackgroundColor3 = Color3.fromRGB(115, 45, 185)
+        keyBtn.TextColor3 = Color3.fromRGB(255, 240, 100)
+    end)
+
+    trackConn(u2P7j5B9.InputBegan:Connect(function(inputObj, gameProcessed)
+        if scriptEnded then return end
+        if inputObj.UserInputType == Enum.UserInputType.Keyboard then
+            if listeningKey then
+                listeningKey = false
+                currentKey = inputObj.KeyCode
+                keyBtn.Text = currentKey.Name .. " ..."
+                keyBtn.BackgroundColor3 = Color3.fromRGB(45, 35, 78)
+                keyBtn.TextColor3 = Color3.fromRGB(0, 255, 200)
+                if type(onKeyChanged) == "function" then
+                    pcall(onKeyChanged, currentKey)
+                end
+                return
+            end
+            if not gameProcessed and currentKey and inputObj.KeyCode == currentKey then
+                setToggleState(not sT, false)
+            end
+        end
+    end))
+
+    bN.MouseButton1Click:Connect(function()
+        setToggleState(not sT, false)
+    end)
+
+    return cN, setToggleState
+end
+
+local function actBtn(pG, tT, bTxt, cB)
+    local cN = Instance.new("Frame")
+    cN.Name = tT
+    cN.Parent = pG
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 36)
+    Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
+
+    local lB = Instance.new("TextLabel")
+    lB.Parent = cN
+    lB.BackgroundTransparency = 1
+    lB.Position = UDim2.new(0, 10, 0, 0)
+    lB.Size = UDim2.new(1, -104, 1, 0)
+    lB.Font = Enum.Font.GothamSemibold
+    lB.Text = tT
+    lB.TextColor3 = Color3.fromRGB(230, 230, 240)
+    lB.TextSize = 11
+    lB.TextXAlignment = Enum.TextXAlignment.Left
+    lB.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local bN = Instance.new("TextButton")
+    bN.Parent = cN
+    bN.BackgroundColor3 = Color3.fromRGB(65, 35, 130)
+    bN.Position = UDim2.new(1, -92, 0.5, -11)
+    bN.Size = UDim2.new(0, 82, 0, 22)
+    bN.Font = Enum.Font.GothamBold
+    bN.Text = bTxt
+    bN.TextColor3 = Color3.fromRGB(0, 255, 200)
+    bN.TextSize = 11
+    Instance.new("UICorner", bN).CornerRadius = UDim.new(0, 4)
+
+    bN.MouseButton1Click:Connect(function()
+        if type(cB) == "function" then
+            pcall(cB)
+        end
+    end)
+    return cN
+end
+
+local function s4Y7p3F1(pG, tT, mN, mX, dV, sX, oC)
+    local cN = Instance.new("Frame")
+    cN.Name = tT
+    cN.Parent = pG
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 48)
+    Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
+
+    local lB = Instance.new("TextLabel")
+    lB.Parent = cN
+    lB.BackgroundTransparency = 1
+    lB.Position = UDim2.new(0, 10, 0, 5)
+    lB.Size = UDim2.new(1, -20, 0, 18)
+    lB.Font = Enum.Font.GothamSemibold
+    lB.Text = string.format("%s: %d %s", tT, dV, sX)
+    lB.TextColor3 = Color3.fromRGB(230, 230, 240)
+    lB.TextSize = 11
+    lB.TextXAlignment = Enum.TextXAlignment.Left
+
+    local sB = Instance.new("Frame")
+    sB.Parent = cN
+    sB.BackgroundColor3 = Color3.fromRGB(38, 38, 50)
+    sB.Position = UDim2.new(0, 10, 0, 30)
+    sB.Size = UDim2.new(1, -20, 0, 6)
+    Instance.new("UICorner", sB).CornerRadius = UDim.new(1, 0)
+
+    local iA = math.clamp((dV - mN) / math.max(1, (mX - mN)), 0, 1)
+    local sF = Instance.new("Frame")
+    sF.Parent = sB
+    sF.BackgroundColor3 = Color3.fromRGB(0, 255, 200)
+    sF.Size = UDim2.new(iA, 0, 1, 0)
+    Instance.new("UICorner", sF).CornerRadius = UDim.new(1, 0)
+
+    local function sV(vL, sK)
+        local cL = math.clamp(math.floor(vL + 0.5), mN, mX)
+        local rX = math.clamp((cL - mN) / math.max(1, (mX - mN)), 0, 1)
+        sF.Size = UDim2.new(rX, 0, 1, 0)
+        lB.Text = string.format("%s: %d %s", tT, cL, sX)
+        if not sK and type(oC) == "function" then
+            pcall(oC, cL)
+        end
+    end
+
+    local dG = false
+    local function uI(iP)
+        local rX = math.clamp((iP.Position.X - sB.AbsolutePosition.X) / math.max(1, sB.AbsoluteSize.X), 0, 1)
+        sF.Size = UDim2.new(rX, 0, 1, 0)
+        local vL = math.floor(mN + rX * (mX - mN) + 0.5)
+        lB.Text = string.format("%s: %d %s", tT, vL, sX)
+        if type(oC) == "function" then
+            pcall(oC, vL)
+        end
+    end
+
+    trackConn(sB.InputBegan:Connect(function(iP)
+        if iP.UserInputType == Enum.UserInputType.MouseButton1 or iP.UserInputType == Enum.UserInputType.Touch then
+            dG = true
+            uI(iP)
+        end
+    end))
+    trackConn(u2P7j5B9.InputChanged:Connect(function(iP)
+        if dG and (iP.UserInputType == Enum.UserInputType.MouseMovement or iP.UserInputType == Enum.UserInputType.Touch) then
+            uI(iP)
+        end
+    end))
+    trackConn(u2P7j5B9.InputEnded:Connect(function(iP)
+        if iP.UserInputType == Enum.UserInputType.MouseButton1 or iP.UserInputType == Enum.UserInputType.Touch then
+            dG = false
+        end
+    end))
+    return cN, sV
+end
+
+local k2H6v9L4 = {
+    { name = "Cyan", color = Color3.fromRGB(50, 255, 255) },
+    { name = "Merah", color = Color3.fromRGB(255, 55, 55) },
+    { name = "Kuning", color = Color3.fromRGB(255, 230, 40) },
+    { name = "Orange", color = Color3.fromRGB(255, 130, 0) },
+    { name = "Ungu", color = Color3.fromRGB(175, 75, 255) },
+    { name = "Hijau", color = Color3.fromRGB(70, 255, 120) },
+    { name = "Pink", color = Color3.fromRGB(255, 95, 190) },
+    { name = "Putih", color = Color3.fromRGB(245, 245, 255) }
+}
+
+local function c5W1b7Q8(pG, tT, iC, oS)
+    local cN = Instance.new("Frame")
+    cN.Name = tT
+    cN.Parent = pG
+    cN.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cN.BackgroundTransparency = 0.1
+    cN.Size = UDim2.new(1, -8, 0, 56)
+    Instance.new("UICorner", cN).CornerRadius = UDim.new(0, 6)
+
+    local lB = Instance.new("TextLabel")
+    lB.Parent = cN
+    lB.BackgroundTransparency = 1
+    lB.Position = UDim2.new(0, 10, 0, 4)
+    lB.Size = UDim2.new(1, -20, 0, 16)
+    lB.Font = Enum.Font.GothamSemibold
+    lB.Text = tT
+    lB.TextColor3 = iC
+    lB.TextSize = 11
+    lB.TextXAlignment = Enum.TextXAlignment.Left
+
+    local sR = Instance.new("Frame")
+    sR.Parent = cN
+    sR.BackgroundTransparency = 1
+    sR.Position = UDim2.new(0, 10, 0, 24)
+    sR.Size = UDim2.new(1, -20, 0, 24)
+
+    local lL = Instance.new("UIListLayout")
+    lL.Parent = sR
+    lL.FillDirection = Enum.FillDirection.Horizontal
+    lL.SortOrder = Enum.SortOrder.LayoutOrder
+    lL.Padding = UDim.new(0, 6)
+
+    local bList = {}
+    local function aC(cC)
+        lB.TextColor3 = cC
+        for _, it in ipairs(bList) do
+            it.stroke.Thickness = (it.preset.color == cC) and 2 or 0
+        end
+    end
+
+    for _, pr in ipairs(k2H6v9L4) do
+        local sB = Instance.new("TextButton")
+        sB.Parent = sR
+        sB.BackgroundColor3 = pr.color
+        sB.Size = UDim2.new(0, 24, 0, 24)
+        sB.Font = Enum.Font.GothamBold
+        sB.Text = ""
+        sB.AutoButtonColor = true
+        Instance.new("UICorner", sB).CornerRadius = UDim.new(1, 0)
+        local sT = Instance.new("UIStroke")
+        sT.Color = Color3.fromRGB(255, 255, 255)
+        sT.Thickness = (pr.color == iC) and 2 or 0
+        sT.Parent = sB
+        table.insert(bList, { btn = sB, stroke = sT, preset = pr })
+        sB.MouseButton1Click:Connect(function()
+            aC(pr.color)
+            if type(oS) == "function" then
+                pcall(oS, pr.color, pr.name)
+            end
+        end)
+    end
+    return cN, aC
+end
+
+local function i8N4r2Z6(pG, tT, vT)
+    local cD = Instance.new("Frame")
+    cD.Parent = pG
+    cD.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    cD.BackgroundTransparency = 0.1
+    cD.Size = UDim2.new(1, -8, 0, 38)
+    Instance.new("UICorner", cD).CornerRadius = UDim.new(0, 6)
+
+    local tL = Instance.new("TextLabel")
+    tL.Parent = cD
+    tL.BackgroundTransparency = 1
+    tL.Position = UDim2.new(0, 10, 0, 0)
+    tL.Size = UDim2.new(0, 150, 1, 0)
+    tL.Font = Enum.Font.GothamSemibold
+    tL.Text = tT
+    tL.TextColor3 = Color3.fromRGB(220, 220, 240)
+    tL.TextSize = 11
+    tL.TextXAlignment = Enum.TextXAlignment.Left
+
+    local vL = Instance.new("TextLabel")
+    vL.Name = "ValueLabel"
+    vL.Parent = cD
+    vL.BackgroundTransparency = 1
+    vL.Position = UDim2.new(0, 160, 0, 0)
+    vL.Size = UDim2.new(1, -170, 1, 0)
+    vL.Font = Enum.Font.GothamBold
+    vL.Text = vT
+    vL.TextColor3 = Color3.fromRGB(0, 255, 200)
+    vL.TextSize = 11
+    vL.TextXAlignment = Enum.TextXAlignment.Right
+    vL.TextTruncate = Enum.TextTruncate.AtEnd
+    return cD
+end
+
+local mMap = i8N4r2Z6(pInfo, "Nama Map", "Memuat...")
+local mSPing = i8N4r2Z6(pInfo, "Ping Server", "0 ms")
+local mPPing = i8N4r2Z6(pInfo, "Ping Pemain", "0 ms")
+local mFPS = i8N4r2Z6(pInfo, "FPS Game", "60 FPS")
+local mPlrs = i8N4r2Z6(pInfo, "Jumlah Pemain", "0 / 0")
+local mJob = i8N4r2Z6(pInfo, "Code Server (JobId)", "Memuat...")
+local mReg = i8N4r2Z6(pInfo, "Server Negara", "SG / ID (Asia)")
+local mCrd = i8N4r2Z6(pInfo, "Credit", c6T1x8J4)
+
+local gName = nil
+task.spawn(function()
+    pcall(function()
+        local iN = m1Y6c4L0:GetProductInfoAsync(_0a1B2c3D.PlaceId)
+        if iN and iN.Name and iN.Name ~= "" then
+            gName = iN.Name
+        end
+    end)
+end)
+
+local lFPS = 60
+local fAcc = 0
+local rFrm = 0
+local statsUiAccum = 0
+trackConn(r5T8n2Q6.RenderStepped:Connect(function(dT)
+    if scriptEnded then return end
+    local dtSafe = dT or 0.016
+    rFrm = rFrm + 1
+    fAcc = fAcc + dtSafe
+    if fAcc >= 0.5 then
+        lFPS = math.floor((rFrm / fAcc) + 0.5)
+        fAcc = 0
+        rFrm = 0
+    end
+    statsUiAccum = statsUiAccum + dtSafe
+    if statsUiAccum >= 0.35 then
+        statsUiAccum = 0
+        local pP = 0
+        pcall(function()
+            pP = math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5)
+        end)
+        if m4F8e1Y6.Visible then
+            j8V4g1Y9.Text = string.format("Ping: %dms\nFPS: %d", pP, lFPS)
+        end
+        if e1B5c8H2 and f7Q2m6W4.Visible then
+            t4W8k2G6.Text = string.format("FPS: %d | Ping: %dms", lFPS, pP)
+        end
+    end
+end))
+
+spawnLoop(function()
+    if m4F8e1Y6.Visible and pInfo.Visible then
+        pcall(function()
+            mMap.ValueLabel.Text = gName or ("Place #" .. tostring(_0a1B2c3D.PlaceId))
+            local pP = math.floor(d7Q3z9X5:GetNetworkPing() * 1000 + 0.5)
+            mPPing.ValueLabel.Text = pP .. " ms"
+            mSPing.ValueLabel.Text = math.clamp(pP + math.random(2, 6), 10, 120) .. " ms"
+            mFPS.ValueLabel.Text = lFPS .. " FPS"
+            mPlrs.ValueLabel.Text = #p9X2m7K4:GetPlayers() .. " / " .. p9X2m7K4.MaxPlayers .. " Orang"
+            local jI = _0a1B2c3D.JobId
+            mJob.ValueLabel.Text = (jI and #jI > 8) and (jI:sub(1, 8) .. "...") or "Private"
+        end)
+    end
+    task.wait(1.2)
+end)
+
+local scriptUserDetectEn = false
+local knownScriptUsers = {}
+
+local function markSelfUsingScript(enabled)
+    pcall(function()
+        d7Q3z9X5:SetAttribute("WaguriHubActive", enabled and true or false)
+        knownScriptUsers[d7Q3z9X5.UserId] = enabled and true or nil
+    end)
+end
+
+local function isFellowScriptUser(plr)
+    if not plr or plr == d7Q3z9X5 then return false end
+    if knownScriptUsers[plr.UserId] then return true end
+    local ok, flag = pcall(function()
+        return plr:GetAttribute("WaguriHubActive") == true
+    end)
+    if ok and flag then
+        knownScriptUsers[plr.UserId] = true
+        return true
+    end
+    return false
+end
+
+local function updateFellowHeadBadge(plr, showBadge)
+    if not plr or not plr.Character then return end
+    local head = plr.Character:FindFirstChild("Head") or plr.Character:FindFirstChild("HumanoidRootPart")
+    if not head then return end
+    local existing = plr.Character:FindFirstChild("WaguriScriptUserBadge")
+    if showBadge and scriptUserDetectEn and isFellowScriptUser(plr) then
+        if not existing then
+            local bb = Instance.new("BillboardGui")
+            bb.Name = "WaguriScriptUserBadge"
+            bb.Adornee = head
+            bb.Size = UDim2.new(0, 26, 0, 26)
+            bb.StudsOffset = Vector3.new(0, 1.85, 0)
+            bb.AlwaysOnTop = true
+            bb.MaxDistance = 120
+            bb.Parent = plr.Character
+
+            local img = Instance.new("ImageLabel")
+            img.Name = "BadgeIcon"
+            img.Parent = bb
+            img.BackgroundTransparency = 1
+            img.Size = UDim2.new(1, 0, 1, 0)
+            img.Image = gUserBadgeLogo
+            img.ScaleType = Enum.ScaleType.Crop
+            Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
+        end
+    elseif existing then
+        pcall(function() existing:Destroy() end)
+    end
+end
+
+if tcsSvc and tcsSvc.MessageReceived then
+    pcall(function()
+        trackConn(tcsSvc.MessageReceived:Connect(function(msg)
+            if scriptEnded or not scriptUserDetectEn then return end
+            if tostring(msg.Text or "") == "[WAGURI_HUB_PING_V1]" and msg.TextSource then
+                local sender = p9X2m7K4:GetPlayerByUserId(msg.TextSource.UserId)
+                if sender and sender ~= d7Q3z9X5 then
+                    knownScriptUsers[sender.UserId] = true
+                    updateFellowHeadBadge(sender, true)
+                end
+            end
+        end))
+    end)
+end
+
+spawnLoop(function()
+    if scriptUserDetectEn then
+        markSelfUsingScript(true)
+        pcall(function()
+            if tcsSvc and tcsSvc.ChatInputConfiguration and tcsSvc.ChatInputConfiguration.TargetTextChannel then
+                tcsSvc.ChatInputConfiguration.TargetTextChannel:SendAsync("[WAGURI_HUB_PING_V1]")
+            end
+        end)
+        for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+            if plr ~= d7Q3z9X5 then
+                updateFellowHeadBadge(plr, isFellowScriptUser(plr))
+            end
+        end
+    else
+        for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+            updateFellowHeadBadge(plr, false)
+        end
+    end
+    task.wait(2.5)
+end)
+
+local fEn = false
+local fSpd = 65
+local spEn = false
+local mSpd = 42
+local sCap = false
+local skEn = false
+
+local function cFly(cH)
+    if not cH then return end
+    local rP = cH:FindFirstChild("HumanoidRootPart")
+    local hM = cH:FindFirstChildOfClass("Humanoid")
+    if rP then
+        local gY = rP:FindFirstChild("WaguriFlyGyro")
+        local vL = rP:FindFirstChild("WaguriFlyVel")
+        if gY then pcall(function() gY:Destroy() end) end
+        if vL then pcall(function() vL:Destroy() end) end
+    end
+    if hM then
+        pcall(function() hM.PlatformStand = false end)
+    end
+end
+
+local kSkip = { "intro", "cutscene", "cam", "camera", "mapintro", "roundstart", "matchstart", "spawn", "entrance", "showcase", "reveal", "hook", "hang", "putonhook", "hookingsurvivor", "hit", "attack", "slash", "swing", "strike", "lunge", "basicattack", "pallet", "breakpallet", "smashpallet", "kickpallet", "destroypallet", "stomp", "kickgen", "breakgen", "smashgen", "damagegen", "regressgen", "kickgenerator", "breakgenerator", "smashgenerator", "damagegenerator", "regress", "genbreak", "gensmash", "genkick" }
+local kExcl = { "repair", "fix", "heal", "vault", "window", "locker", "chest", "totem", "gate", "exit", "walk", "run", "sprint", "idle" }
+
+local function mKw(sT, lS)
+    if not sT or sT == "" then return false end
+    local lW = sT:lower()
+    for _, kW in ipairs(lS) do
+        if lW:find(kW, 1, true) then return true end
+    end
+    return false
+end
+
+local function iTgt(tR)
+    local tN = tR.Name or ""
+    local aN = tR.Animation and tR.Animation.Name or ""
+    if mKw(tN, kExcl) or mKw(aN, kExcl) then return false end
+    if mKw(tN, kSkip) or mKw(aN, kSkip) then return true end
+    local cB = (tN .. " " .. aN):lower()
+    if (cB:find("break", 1, true) or cB:find("kick", 1, true) or cB:find("smash", 1, true) or cB:find("destroy", 1, true) or cB:find("damage", 1, true))
+        and (cB:find("gen", 1, true) or cB:find("pallet", 1, true) or cB:find("hook", 1, true)) then
+        return true
+    end
+    return false
+end
+
+local function sAnim(aN)
+    if not aN then return false end
+    local sK = false
+    for _, tR in ipairs(aN:GetPlayingAnimationTracks()) do
+        if iTgt(tR) then
+            sK = true
+            pcall(function()
+                if tR.Length > 0 then tR.TimePosition = tR.Length end
+                tR:AdjustSpeed(50)
+                tR:Stop(0)
+            end)
+        end
+    end
+    return sK
+end
+
+local function rLock(cH, hM)
+    pcall(function()
+        local cM = w4G7s3E1.CurrentCamera
+        if cM and cM.CameraType ~= Enum.CameraType.Custom then
+            cM.CameraType = Enum.CameraType.Custom
+            if hM then cM.CameraSubject = hM end
+        end
+    end)
+    if hM then
+        pcall(function()
+            hM.AutoRotate = true
+            if hM.PlatformStand then hM.PlatformStand = false end
+            if hM.Sit then hM.Sit = false end
+            local dW = spEn and (sCap and math.min(mSpd, 30) or mSpd) or 16
+            if hM.WalkSpeed < dW then hM.WalkSpeed = dW end
+            local sT = hM:GetState()
+            if sT == Enum.HumanoidStateType.PlatformStand or sT == Enum.HumanoidStateType.Seated or sT == Enum.HumanoidStateType.None then
+                hM:ChangeState(Enum.HumanoidStateType.Running)
+            end
+        end)
+    end
+    if cH then
+        pcall(function()
+            local rT = cH:FindFirstChild("HumanoidRootPart")
+            if rT and rT.Anchored then rT.Anchored = false end
+            for _, vN in ipairs({ "Cutscene", "InCutscene", "Intro", "Locked", "Freeze", "CantMove", "Stunned", "ActionLock", "Busy", "Hooking", "Breaking", "Kicking" }) do
+                if cH:GetAttribute(vN) == true then cH:SetAttribute(vN, false) end
+                local bV = cH:FindFirstChild(vN, true)
+                if bV and bV:IsA("BoolValue") and bV.Value == true then bV.Value = false end
+            end
+        end)
+    end
+end
+
+local function aSkip(cH, hM)
+    if not skEn or not cH then return end
+    local sK = false
+    pcall(function()
+        if hM then
+            local aN = hM:FindFirstChildOfClass("Animator")
+            if aN and sAnim(aN) then sK = true end
+            for _, tR in ipairs(hM:GetPlayingAnimationTracks()) do
+                if iTgt(tR) then
+                    sK = true
+                    if tR.Length > 0 then tR.TimePosition = tR.Length end
+                    tR:AdjustSpeed(50)
+                    tR:Stop(0)
+                end
+            end
+        end
+    end)
+    local cSc = false
+    pcall(function() cSc = (w4G7s3E1.CurrentCamera and w4G7s3E1.CurrentCamera.CameraType == Enum.CameraType.Scriptable) end)
+    if sK or cSc or (hM and (hM.WalkSpeed <= 2 or hM.PlatformStand or not hM.AutoRotate)) then
+        rLock(cH, hM)
+    end
+end
+
+trackConn(d7Q3z9X5.CharacterAdded:Connect(function(nC)
+    if skEn and not scriptEnded then
+        task.spawn(function()
+            local hM = nC:WaitForChild("Humanoid", 5)
+            for _ = 1, 15 do
+                if scriptEnded or not skEn then break end
+                aSkip(nC, hM)
+                task.wait(0.15)
+            end
+        end)
+    end
+end))
+
+t6R2j9M4(pMain, "Fly Mode (Analog + WASD) [ P ]", function(sT)
+    fEn = sT
+    if not sT then cFly(d7Q3z9X5.Character) end
+end)
+s4Y7p3F1(pMain, "Kecepatan Fly", 15, 150, 65, "stud/s", function(vL) fSpd = vL end)
+t6R2j9M4(pMain, "Speed Boost", function(sT)
+    spEn = sT
+    if not sT and d7Q3z9X5.Character then
+        local hM = d7Q3z9X5.Character:FindFirstChildOfClass("Humanoid")
+        if hM then hM.WalkSpeed = 16 end
+    end
+end)
+s4Y7p3F1(pMain, "Kecepatan Jalan (Speed)", 16, 100, 42, "WS", function(vL) mSpd = vL end)
+t6R2j9M4(pMain, "Safe Cap (Rem Kecepatan)", function(sT) sCap = sT end)
+t6R2j9M4(pMain, "Skip Animasi (Match / Hook / Hit / Palet / Gen Kill)", function(sT)
+    skEn = sT
+    if sT then
+        local cH = d7Q3z9X5.Character
+        aSkip(cH, cH and cH:FindFirstChildOfClass("Humanoid"))
+    end
+end)
+t6R2j9M4(pMain, "Deteksi Next Match (Killer & Map)", function(sT)
+    d2X7n5V1 = sT
+    k9M4p1S8.Visible = sT
+end, true)
+t6R2j9M4(pMain, "Deteksi Sesama Pengguna Script", function(sT)
+    scriptUserDetectEn = sT
+    markSelfUsingScript(sT)
+end)
+
+trackConn(u2P7j5B9.InputBegan:Connect(function(iP, gP)
+    if scriptEnded then return end
+    if not gP and iP.UserInputType == Enum.UserInputType.Keyboard and iP.KeyCode == Enum.KeyCode.P then
+        fEn = not fEn
+        if not fEn then cFly(d7Q3z9X5.Character) end
+    end
+end))
+
+local function gVec(hM, cM)
+    local mD = hM and hM.MoveDirection or Vector3.zero
+    if mD.Magnitude > 0.05 then
+        local fF = Vector3.new(cM.CFrame.LookVector.X, 0, cM.CFrame.LookVector.Z)
+        local rF = Vector3.new(cM.CFrame.RightVector.X, 0, cM.CFrame.RightVector.Z)
+        if fF.Magnitude > 0.001 then fF = fF.Unit end
+        if rF.Magnitude > 0.001 then rF = rF.Unit end
+        local fA = mD:Dot(fF)
+        local rA = mD:Dot(rF)
+        local vA = 0
+        if u2P7j5B9:IsKeyDown(Enum.KeyCode.Space) then vA = vA + 1 end
+        if u2P7j5B9:IsKeyDown(Enum.KeyCode.LeftControl) or u2P7j5B9:IsKeyDown(Enum.KeyCode.C) then vA = vA - 1 end
+        local cB = (cM.CFrame.LookVector * fA) + (cM.CFrame.RightVector * rA) + (Vector3.yAxis * vA)
+        if cB.Magnitude > 1 then cB = cB.Unit end
+        return cB
+    end
+    local kV = Vector3.zero
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.W) then kV = kV + cM.CFrame.LookVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.S) then kV = kV - cM.CFrame.LookVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.D) then kV = kV + cM.CFrame.RightVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.A) then kV = kV - cM.CFrame.RightVector end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.Space) then kV = kV + Vector3.yAxis end
+    if u2P7j5B9:IsKeyDown(Enum.KeyCode.LeftControl) or u2P7j5B9:IsKeyDown(Enum.KeyCode.C) then kV = kV - Vector3.yAxis end
+    if kV.Magnitude > 0 then return kV.Unit end
+    return Vector3.zero
+end
+
+local kSpdEn = false
+local kWalkSpd = 24
+local kHitEn = false
+local kHitSz = 10
+local kNearEn = false
+local kNearHl = nil
+local kAutoLockSurvi = false
+local kAutoLockKey = Enum.KeyCode.Q
+local gEn = false
+local sWS = 16
+local sJP = 50
+local sJH = 7.2
+local aSK = false
+local aGR = false
+local aPR = false
+local pRad = 15
+
+local function iKill(pL, cH)
+    if pL.Team and pL.Team.Name:lower():find("killer") then return true end
+    if cH then
+        for _, iT in ipairs(cH:GetChildren()) do
+            if iT:IsA("Tool") and (iT.Name:lower():find("knife") or iT.Name:lower():find("bat") or iT.Name:lower():find("weapon")) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function clearNearHl()
+    if kNearHl then
+        pcall(function() kNearHl:Destroy() end)
+        kNearHl = nil
+    end
+end
+
+local fList = { "Downed", "IsDowned", "Knocked", "Injured", "IsInjured", "OneHit", "Hurt", "Wounded", "Bleeding", "IsBleeding", "Blood", "Hooked", "IsHooked", "OnHook", "Carried", "IsCarried", "Grabbed", "Stunned", "Ragdoll" }
+
+local function hJmp(hD)
+    pcall(function()
+        local pG = d7Q3z9X5:FindFirstChild("PlayerGui")
+        if not pG then return end
+        local tG = pG:FindFirstChild("TouchGui")
+        if tG then
+            local jB = tG:FindFirstChild("JumpButton", true)
+            if jB and jB:IsA("GuiObject") then jB.Visible = not hD end
+        end
+    end)
+end
+
+local function sInj(cH, rT, hM)
+    if cH then
+        for _, aN in ipairs(fList) do
+            pcall(function()
+                if cH:GetAttribute(aN) == true then cH:SetAttribute(aN, false) end
+            end)
+            local vO = cH:FindFirstChild(aN, true)
+            if vO and vO:IsA("BoolValue") and vO.Value == true then
+                pcall(function() vO.Value = false end)
+            end
+        end
+    end
+    if hM then
+        pcall(function()
+            if hM.MaxHealth <= 0 then hM.MaxHealth = 100 end
+            if hM.Health < hM.MaxHealth then hM.Health = hM.MaxHealth end
+            if hM.PlatformStand then hM.PlatformStand = false end
+            if hM.Sit then hM.Sit = false end
+            hM.JumpPower = 0
+            hM.JumpHeight = 0
+            hM:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+        end)
+    end
+    hJmp(true)
+end
+
+local movementFrameAccum = 0
+trackConn(r5T8n2Q6.RenderStepped:Connect(function(dt)
+    if scriptEnded then return end
+    local cH = d7Q3z9X5.Character
+    local rP = cH and cH:FindFirstChild("HumanoidRootPart")
+    local hM = cH and cH:FindFirstChildOfClass("Humanoid")
+
+    if skEn then aSkip(cH, hM) end
+
+    if spEn and hM then
+        local tW = sCap and math.min(mSpd, 30) or mSpd
+        if math.abs(hM.WalkSpeed - tW) > 0.25 then hM.WalkSpeed = tW end
+    elseif kSpdEn and hM then
+        if math.abs(hM.WalkSpeed - kWalkSpd) > 0.25 then hM.WalkSpeed = kWalkSpd end
+    end
+
+    if kAutoLockSurvi and h2N8b4V6 and rP then
+        local nearestPart = nil
+        local nearestDist = math.huge
+        for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+            if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local dist = (rP.Position - hrp.Position).Magnitude
+                    if dist < nearestDist then
+                        nearestDist = dist
+                        nearestPart = hrp
+                    end
+                end
+            end
+        end
+        if nearestPart then
+            pcall(function()
+                local camPos = h2N8b4V6.CFrame.Position
+                local aimPos = nearestPart.Position + Vector3.new(0, 1, 0)
+                h2N8b4V6.CFrame = h2N8b4V6.CFrame:Lerp(CFrame.lookAt(camPos, aimPos), math.clamp((dt or 0.016) * 14, 0.05, 0.65))
+            end)
+        end
+    end
+
+    if fEn and rP and hM then
+        local gY = rP:FindFirstChild("WaguriFlyGyro")
+        local vL = rP:FindFirstChild("WaguriFlyVel")
+        if not gY then
+            gY = Instance.new("BodyGyro")
+            gY.Name = "WaguriFlyGyro"
+            gY.P = 9000
+            gY.maxTorque = Vector3.new(9e5, 9e5, 9e5)
+            gY.Parent = rP
+        end
+        if not vL then
+            vL = Instance.new("BodyVelocity")
+            vL.Name = "WaguriFlyVel"
+            vL.maxForce = Vector3.new(9e5, 9e5, 9e5)
+            vL.Parent = rP
+        end
+        gY.CFrame = CFrame.lookAt(rP.Position, rP.Position + h2N8b4V6.CFrame.LookVector)
+        local mV = gVec(hM, h2N8b4V6)
+        local aFS = sCap and math.min(fSpd, 42) or fSpd
+        vL.Velocity = mV * aFS
+    else
+        cFly(cH)
+    end
+
+    movementFrameAccum = movementFrameAccum + (dt or 0.016)
+    if movementFrameAccum >= 0.12 then
+        movementFrameAccum = 0
+        if gEn and cH then
+            sInj(cH, rP, hM)
+        end
+
+        if rP and (kHitEn or kNearEn) then
+            local bestChar = nil
+            local bestDist = math.huge
+            for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+                if plr ~= d7Q3z9X5 and plr.Character and not iKill(plr, plr.Character) then
+                    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        if kHitEn then
+                            pcall(function()
+                                hrp.Size = Vector3.new(kHitSz, kHitSz, kHitSz)
+                                hrp.Transparency = 0.75
+                                hrp.BrickColor = BrickColor.new("Really red")
+                                hrp.Material = Enum.Material.Neon
+                                hrp.CanCollide = false
+                            end)
+                        end
+                        if kNearEn then
+                            local dist = (rP.Position - hrp.Position).Magnitude
+                            if dist < bestDist then
+                                bestDist = dist
+                                bestChar = plr.Character
+                            end
+                        end
+                    end
+                end
+            end
+            if kNearEn then
+                if bestChar then
+                    if not kNearHl or kNearHl.Parent ~= bestChar then
+                        clearNearHl()
+                        local hl = Instance.new("Highlight")
+                        hl.Name = "WaguriNearestTarget"
+                        hl.Adornee = bestChar
+                        hl.FillColor = Color3.fromRGB(255, 40, 120)
+                        hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                        hl.FillTransparency = 0.25
+                        hl.OutlineTransparency = 0
+                        hl.Parent = bestChar
+                        kNearHl = hl
+                    end
+                else
+                    clearNearHl()
+                end
+            else
+                clearNearHl()
+            end
+        elseif not kNearEn then
+            clearNearHl()
+        end
+    end
+end))
+
+local fCam = false
+t6R2j9M4(pMain, "Free Camera / Shift Lock [ L ]", function(sT) fCam = sT end)
+trackConn(u2P7j5B9.InputBegan:Connect(function(iP, gP)
+    if scriptEnded then return end
+    if not gP and iP.UserInputType == Enum.UserInputType.Keyboard and iP.KeyCode == Enum.KeyCode.L then
+        fCam = not fCam
+    end
+end))
+trackConn(r5T8n2Q6.RenderStepped:Connect(function()
+    if scriptEnded then return end
+    if fCam then
+        u2P7j5B9.MouseBehavior = Enum.MouseBehavior.LockCenter
+    elseif u2P7j5B9.MouseBehavior == Enum.MouseBehavior.LockCenter then
+        u2P7j5B9.MouseBehavior = Enum.MouseBehavior.Default
+    end
+end))
+
+t6R2j9M4(pKill, "Killer Hitbox Expander", function(sT)
+    kHitEn = sT
+    if not sT then
+        for _, plr in ipairs(p9X2m7K4:GetPlayers()) do
+            if plr ~= d7Q3z9X5 and plr.Character then
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    pcall(function()
+                        hrp.Size = Vector3.new(2, 2, 1)
+                        hrp.Transparency = 1
+                        hrp.CanCollide = false
+                    end)
+                end
+            end
+        end
+    end
+end)
+
+s4Y7p3F1(pKill, "Ukuran Hitbox Survivor", 4, 25, 10, "studs", function(vL) kHitSz = vL end)
+
+t6R2j9M4(pKill, "Killer Speed Boost", function(sT)
+    kSpdEn = sT
+    if not sT and d7Q3z9X5.Character then
+        local hM = d7Q3z9X5.Character:FindFirstChildOfClass("Humanoid")
+        if hM then pcall(function() hM.WalkSpeed = 16 end) end
+    end
+end)
+
+s4Y7p3F1(pKill, "Kecepatan Killer", 16, 60, 24, "WS", function(vL) kWalkSpd = vL end)
+
+t6R2j9M4(pKill, "Highlight Target Survivor Terdekat", function(sT)
+    kNearEn = sT
+    if not sT then clearNearHl() end
+end)
+
+toggleWithKeybindRow(pKill, "Auto Lock Survi (Kamera)", kAutoLockKey, function(sT)
+    kAutoLockSurvi = sT
+end, function(newKey)
+    kAutoLockKey = newKey
+end)
+
+print("waguri-hub v4.8 loaded!")
